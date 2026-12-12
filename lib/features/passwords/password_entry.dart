@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../../core/utils/random_hex.dart';
+import 'password_category.dart';
 
 class PasswordEntry {
   const PasswordEntry({
@@ -13,6 +14,10 @@ class PasswordEntry {
     required this.createdAt,
     required this.updatedAt,
     this.icon,
+    this.category,
+    this.favorite = false,
+    this.copyCount = 0,
+    this.lastUsedAt,
   });
 
   factory PasswordEntry.create({
@@ -22,6 +27,7 @@ class PasswordEntry {
     required String website,
     required String notes,
     Uint8List? icon,
+    PasswordCategory? category,
   }) {
     final now = DateTime.now();
     return PasswordEntry(
@@ -34,6 +40,7 @@ class PasswordEntry {
       createdAt: now,
       updatedAt: now,
       icon: icon,
+      category: category,
     );
   }
 
@@ -59,6 +66,10 @@ class PasswordEntry {
   final DateTime createdAt;
   final DateTime updatedAt;
   final Uint8List? icon;
+  final PasswordCategory? category;
+  final bool favorite;
+  final int copyCount;
+  final DateTime? lastUsedAt;
 
   PasswordEntry copyWith({
     String? title,
@@ -68,6 +79,8 @@ class PasswordEntry {
     String? notes,
     Uint8List? icon,
     bool clearIcon = false,
+    PasswordCategory? category,
+    bool clearCategory = false,
   }) {
     return PasswordEntry(
       id: id,
@@ -79,6 +92,10 @@ class PasswordEntry {
       createdAt: createdAt,
       updatedAt: DateTime.now(),
       icon: clearIcon ? null : icon ?? this.icon,
+      category: clearCategory ? null : category ?? this.category,
+      favorite: favorite,
+      copyCount: copyCount,
+      lastUsedAt: lastUsedAt,
     );
   }
 }

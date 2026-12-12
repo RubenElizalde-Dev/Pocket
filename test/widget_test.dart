@@ -14,6 +14,7 @@ import 'package:pocket/core/security/authenticator.dart';
 import 'package:pocket/core/storage/app_preferences.dart';
 import 'package:pocket/core/widgets/pocket_logo.dart';
 import 'package:pocket/features/home/home_screen.dart';
+import 'package:pocket/features/passwords/password_category.dart';
 import 'package:pocket/features/passwords/password_entry.dart';
 import 'package:pocket/features/passwords/password_generator.dart';
 import 'package:pocket/features/passwords/password_health.dart';
@@ -296,6 +297,8 @@ void main() {
     await from.save(netflix);
     await Future<void>.delayed(const Duration(seconds: 1));
     await from.save(gmail.copyWith(password: 'Nueva2!'));
+    await from.setFavorite(gmail.id, true);
+    await from.recordCopy(gmail.id);
 
     final file = await TransferService(source)
         .export(Directory('${temp.path}/out'), 'clave-segura');
@@ -328,11 +331,92 @@ void main() {
     ]);
     final history = await to.watchHistory(gmail.id).first;
     expect(history.single.oldValue, 'Vieja1!');
+    expect(entries.first.favorite, isTrue);
+    expect(entries.first.copyCount, 1);
+    expect(entries.first.lastUsedAt, isNotNull);
+    expect(entries.last.lastUsedAt, isNull);
 
     final again = await TransferService(target).import(file, 'clave-segura');
     expect(again.added, 0);
     expect(again.updated, 0);
     expect(await to.watchHistory(gmail.id).first, hasLength(1));
+  });
+
+  test('Favorites, categories and sorting by use', () async {
+    final repo = PasswordRepository(_database);
+    PasswordEntry make(String title, PasswordCategory? category) =>
+        PasswordEntry.create(
+          title: title,
+          username: '',
+          password: '$title-Clave1!',
+          website: '',
+          notes: '',
+          category: category,
+        );
+    final bbva = make('BBVA', PasswordCategory.banking);
+    final gmail = make('Gmail', PasswordCategory.email);
+    final netflix = make('Netflix', PasswordCategory.entertainment);
+    final zoom = make('Zoom', null);
+    for (final e in [bbva, gmail, netflix, zoom]) {
+      await repo.save(e);
+    }
+
+    await repo.recordCopy(netflix.id);
+    await repo.recordCopy(netflix.id);
+    await repo.recordCopy(gmail.id);
+    await repo.setFavorite(zoom.id, true);
+
+    Future<List<String>> titles({
+      PasswordFilter filter = const PasswordFilter.all(),
+      PasswordSort sort = PasswordSort.name,
+    }) async => [
+      for (final e in await repo.watch(filter: filter, sort: sort).first)
+        e.title,
+    ];
+
+    expect(await titles(), ['Zoom', 'BBVA', 'Gmail', 'Netflix']);
+    expect(await titles(sort: PasswordSort.mostCopied), [
+      'Zoom',
+      'Netflix',
+      'Gmail',
+      'BBVA',
+    ]);
+    expect(await titles(filter: const PasswordFilter.favorites()), ['Zoom']);
+    expect(
+      await titles(
+        filter: const PasswordFilter.category(PasswordCategory.banking),
+      ),
+      ['BBVA'],
+    );
+    expect(await repo.watchUsedCategories().first, {
+      PasswordCategory.banking,
+      PasswordCategory.email,
+      PasswordCategory.entertainment,
+    });
+    expect(await repo.watchHasFavorites().first, isTrue);
+
+    final stored = (await repo.watch().first).firstWhere(
+      (e) => e.id == netflix.id,
+    );
+    expect(stored.copyCount, 2);
+    await repo.save(stored.copyWith(password: 'Otra-Clave2!'));
+    final edited = (await repo.watch().first).firstWhere(
+      (e) => e.id == netflix.id,
+    );
+    expect(edited.copyCount, 2);
+    expect(edited.category, PasswordCategory.entertainment);
+
+    expect(
+      PasswordCategory.suggest('Netflix', ''),
+      PasswordCategory.entertainment,
+    );
+    expect(PasswordCategory.suggest('Mi BBVA', ''), PasswordCategory.banking);
+    expect(
+      PasswordCategory.suggest('Correo', 'outlook.com'),
+      PasswordCategory.email,
+    );
+    expect(PasswordCategory.suggest('Instagram', ''), PasswordCategory.social);
+    expect(PasswordCategory.suggest('Casa', ''), isNull);
   });
 
   test('Icon finder picks the right places to look', () {

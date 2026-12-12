@@ -7,6 +7,7 @@ import '../../core/net/icon_finder.dart';
 import '../../core/storage/app_preferences.dart';
 import '../../core/theme/pocket_colors.dart';
 import 'online_icons.dart';
+import 'password_category.dart';
 import 'password_detail_sheet.dart';
 import 'password_entry.dart';
 import 'password_generator_sheet.dart';
@@ -30,6 +31,8 @@ class _PasswordFormScreenState extends State<PasswordFormScreen> {
   late final _notes = TextEditingController(text: widget.initial?.notes);
   bool _obscure = true;
   late Uint8List? _icon = widget.initial?.icon;
+  late PasswordCategory? _category = widget.initial?.category;
+  late bool _categoryChosen = widget.initial != null;
   bool _searching = false;
   List<IconCandidate> _candidates = const [];
   bool _notFound = false;
@@ -53,7 +56,11 @@ class _PasswordFormScreenState extends State<PasswordFormScreen> {
   String get _query => '${_title.text.trim()}|${_website.text.trim()}';
 
   void _onIdentityChanged() {
-    setState(() {});
+    setState(() {
+      if (!_categoryChosen) {
+        _category = PasswordCategory.suggest(_title.text, _website.text);
+      }
+    });
     if (_query == _lastQuery) return;
     _lastQuery = _query;
     _debounce?.cancel();
@@ -159,6 +166,7 @@ class _PasswordFormScreenState extends State<PasswordFormScreen> {
             website: _website.text.trim(),
             notes: _notes.text.trim(),
             icon: _icon,
+            category: _category,
           )
         : initial.copyWith(
             title: _title.text.trim(),
@@ -168,6 +176,8 @@ class _PasswordFormScreenState extends State<PasswordFormScreen> {
             notes: _notes.text.trim(),
             icon: _icon,
             clearIcon: _icon == null,
+            category: _category,
+            clearCategory: _category == null,
           );
     Navigator.of(context).pop(entry);
   }
@@ -282,7 +292,16 @@ class _PasswordFormScreenState extends State<PasswordFormScreen> {
                         prefixIcon: Icon(Icons.language_rounded),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 18),
+                    _CategoryPicker(
+                      selected: _category,
+                      suggested: !_categoryChosen && _category != null,
+                      onChanged: (category) => setState(() {
+                        _category = category;
+                        _categoryChosen = true;
+                      }),
+                    ),
+                    const SizedBox(height: 18),
                     TextFormField(
                       controller: _notes,
                       minLines: 3,
@@ -527,5 +546,71 @@ class _IconChooser extends StatelessWidget {
       if (a[i] != b[i]) return false;
     }
     return true;
+  }
+}
+
+class _CategoryPicker extends StatelessWidget {
+  const _CategoryPicker({
+    required this.selected,
+    required this.suggested,
+    required this.onChanged,
+  });
+
+  final PasswordCategory? selected;
+  final bool suggested;
+  final ValueChanged<PasswordCategory?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(text: 'Categoría'),
+                if (suggested)
+                  TextSpan(
+                    text: '  ·  sugerida',
+                    style: TextStyle(
+                      color: colors.accent,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+            style: textTheme.titleSmall?.copyWith(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final category in PasswordCategory.values)
+              ChoiceChip(
+                avatar: Icon(
+                  category.icon,
+                  size: 18,
+                  color: selected == category
+                      ? colors.onButton
+                      : colors.textSecondary,
+                ),
+                label: Text(category.label),
+                selected: selected == category,
+                showCheckmark: false,
+                onSelected: (on) => onChanged(on ? category : null),
+              ),
+          ],
+        ),
+      ],
+    );
   }
 }

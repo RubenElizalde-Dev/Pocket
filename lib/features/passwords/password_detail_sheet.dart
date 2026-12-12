@@ -13,14 +13,21 @@ enum PasswordDetailAction { edit, delete }
 Future<PasswordDetailAction?> showPasswordDetail(
   BuildContext context,
   PasswordEntry entry,
-  Stream<List<PasswordChange>> history,
-) {
+  Stream<List<PasswordChange>> history, {
+  ValueChanged<bool>? onFavoriteChanged,
+  VoidCallback? onCopied,
+}) {
   return showModalBottomSheet<PasswordDetailAction>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: context.colors.background,
-    builder: (_) => _PasswordDetailSheet(entry: entry, history: history),
+    builder: (_) => _PasswordDetailSheet(
+      entry: entry,
+      history: history,
+      onFavoriteChanged: onFavoriteChanged,
+      onCopied: onCopied,
+    ),
   );
 }
 
@@ -44,10 +51,17 @@ Future<void> copySecret(
 }
 
 class _PasswordDetailSheet extends StatefulWidget {
-  const _PasswordDetailSheet({required this.entry, required this.history});
+  const _PasswordDetailSheet({
+    required this.entry,
+    required this.history,
+    this.onFavoriteChanged,
+    this.onCopied,
+  });
 
   final PasswordEntry entry;
   final Stream<List<PasswordChange>> history;
+  final ValueChanged<bool>? onFavoriteChanged;
+  final VoidCallback? onCopied;
 
   @override
   State<_PasswordDetailSheet> createState() => _PasswordDetailSheetState();
@@ -56,6 +70,17 @@ class _PasswordDetailSheet extends StatefulWidget {
 class _PasswordDetailSheetState extends State<_PasswordDetailSheet> {
   bool _showPassword = false;
   bool _showHistory = false;
+  late bool _favorite = widget.entry.favorite;
+
+  void _copy(String label, String value) {
+    widget.onCopied?.call();
+    copySecret(context, label, value);
+  }
+
+  void _toggleFavorite() {
+    setState(() => _favorite = !_favorite);
+    widget.onFavoriteChanged?.call(_favorite);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,14 +99,56 @@ class _PasswordDetailSheetState extends State<_PasswordDetailSheet> {
                 EntryAvatar(title: entry.title, icon: entry.icon),
                 const SizedBox(width: 14),
                 Expanded(
-                  child: Text(
-                    entry.title,
-                    style: textTheme.titleLarge?.copyWith(
-                      color: colors.textPrimary,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        entry.title,
+                        style: textTheme.titleLarge?.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (entry.category case final category?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Row(
+                            spacing: 4,
+                            children: [
+                              Icon(
+                                category.icon,
+                                size: 15,
+                                color: colors.textSecondary,
+                              ),
+                              Text(
+                                category.label,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colors.textSecondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
                 ),
+                if (widget.onFavoriteChanged != null)
+                  IconButton(
+                    tooltip: _favorite
+                        ? 'Quitar de favoritas'
+                        : 'Agregar a favoritas',
+                    onPressed: _toggleFavorite,
+                    icon: Icon(
+                      _favorite
+                          ? Icons.star_rounded
+                          : Icons.star_border_rounded,
+                      size: 30,
+                      color: _favorite
+                          ? Colors.amber.shade600
+                          : colors.textSecondary,
+                    ),
+                  ),
               ],
             ),
             const SizedBox(height: 20),
@@ -89,7 +156,7 @@ class _PasswordDetailSheetState extends State<_PasswordDetailSheet> {
               _DetailField(
                 label: 'Usuario o correo',
                 value: entry.username,
-                onCopy: () => copySecret(context, 'Usuario', entry.username),
+                onCopy: () => _copy('Usuario', entry.username),
               ),
             _DetailField(
               label: 'Contraseña',
@@ -104,13 +171,13 @@ class _PasswordDetailSheetState extends State<_PasswordDetailSheet> {
                 ),
                 onPressed: () => setState(() => _showPassword = !_showPassword),
               ),
-              onCopy: () => copySecret(context, 'Contraseña', entry.password),
+              onCopy: () => _copy('Contraseña', entry.password),
             ),
             if (entry.website.isNotEmpty)
               _DetailField(
                 label: 'Sitio web',
                 value: entry.website,
-                onCopy: () => copySecret(context, 'Sitio web', entry.website),
+                onCopy: () => _copy('Sitio web', entry.website),
               ),
             if (entry.notes.isNotEmpty)
               _DetailField(label: 'Notas', value: entry.notes),

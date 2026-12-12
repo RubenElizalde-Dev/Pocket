@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/database_scope.dart';
 import '../../core/storage/app_preferences.dart';
 import '../../core/theme/pocket_colors.dart';
+import '../../core/utils/date_format.dart';
 import 'online_icons.dart';
+import 'password_category.dart';
 import 'password_detail_sheet.dart';
 import 'password_entry.dart';
 import 'password_form_screen.dart';
@@ -24,6 +26,10 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
   PasswordRepository? _repository;
   Stream<List<PasswordEntry>>? _stream;
   Stream<PasswordHealthReport>? _health;
+  Stream<Set<PasswordCategory>>? _categories;
+  Stream<bool>? _hasFavorites;
+  PasswordFilter _filter = const PasswordFilter.all();
+  PasswordSort _sort = PasswordSort.name;
 
   PasswordRepository get _repo => _repository!;
 
@@ -32,8 +38,15 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
     super.didChangeDependencies();
     if (_repository == null) {
       _repository = PasswordRepository(DatabaseScope.of(context));
-      _stream = _repo.watch();
+      final saved = PreferencesScope.of(context).passwordSort;
+      _sort = PasswordSort.values.firstWhere(
+        (s) => s.name == saved,
+        orElse: () => PasswordSort.name,
+      );
+      _stream = _query();
       _health = _repo.watchHealth();
+      _categories = _repo.watchUsedCategories();
+      _hasFavorites = _repo.watchHasFavorites();
     }
   }
 
@@ -60,8 +73,27 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
     );
   }
 
+  Stream<List<PasswordEntry>> _query() =>
+      _repo.watch(query: _search.text, filter: _filter, sort: _sort);
+
   void _watch() {
-    setState(() => _stream = _repo.watch(query: _search.text));
+    setState(() => _stream = _query());
+  }
+
+  void _setFilter(PasswordFilter filter) {
+    _filter = filter;
+    _watch();
+  }
+
+  void _setSort(PasswordSort sort) {
+    _sort = sort;
+    PreferencesScope.of(context).setPasswordSort(sort.name);
+    _watch();
+  }
+
+  void _copyPassword(PasswordEntry entry) {
+    _repo.recordCopy(entry.id);
+    copySecret(context, 'Contraseña', entry.password);
   }
 
   void _clearSearch() {
@@ -130,6 +162,8 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
       context,
       entry,
       _repo.watchHistory(entry.id),
+      onFavoriteChanged: (favorite) => _repo.setFavorite(entry.id, favorite),
+      onCopied: () => _repo.recordCopy(entry.id),
     );
     switch (action) {
       case PasswordDetailAction.edit:
@@ -148,17 +182,32 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
       builder: (context, snapshot) {
         final entries = snapshot.data;
         final searching = _search.text.trim().isNotEmpty;
-        final hasAny = searching || (entries?.isNotEmpty ?? false);
+        final hasAny =
+            searching || !_filter.isAll || (entries?.isNotEmpty ?? false);
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Contraseñas personales'),
+            title: const Text('Contraseñas'),
             actions: [
               if (hasAny)
                 IconButton(
                   tooltip: 'Revisión de seguridad',
                   icon: const Icon(Icons.health_and_safety_outlined),
                   onPressed: _openHealth,
+                ),
+              if (hasAny)
+                PopupMenuButton<PasswordSort>(
+                  tooltip: 'Ordenar',
+                  icon: const Icon(Icons.swap_vert_rounded),
+                  onSelected: _setSort,
+                  itemBuilder: (_) => [
+                    for (final sort in PasswordSort.values)
+                      CheckedPopupMenuItem<PasswordSort>(
+                        value: sort,
+                        checked: sort == _sort,
+                        child: Text(sort.label),
+                      ),
+                  ],
                 ),
               ValueListenableBuilder<bool>(
                 valueListenable: PreferencesScope.of(context).onlineIcons,
@@ -223,9 +272,24 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
                         ),
                       ),
                     ),
+                    StreamBuilder<Set<PasswordCategory>>(
+                      stream: _categories,
+                      builder: (context, categories) => StreamBuilder<bool>(
+                        stream: _hasFavorites,
+                        builder: (context, favorites) => _FilterBar(
+                          selected: _filter,
+                          hasFavorites: favorites.data ?? false,
+                          categories: {...?categories.data, ?_filter.category},
+                          onSelected: _setFilter,
+                        ),
+                      ),
+                    ),
                     Expanded(
                       child: entries.isEmpty
-                          ? _NoResults(query: _search.text.trim())
+                          ? _NoResults(
+                              query: _search.text.trim(),
+                              filter: _filter,
+                            )
                           : ListView.separated(
                               keyboardDismissBehavior:
                                   ScrollViewKeyboardDismissBehavior.onDrag,
@@ -240,7 +304,9 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
                                   const SizedBox(height: 10),
                               itemBuilder: (context, index) => _PasswordTile(
                                 entry: entries[index],
+                                sort: _sort,
                                 onTap: () => _open(entries[index]),
+                                onCopy: () => _copyPassword(entries[index]),
                               ),
                             ),
                     ),
@@ -310,9 +376,10 @@ class _HealthBanner extends StatelessWidget {
 }
 
 class _NoResults extends StatelessWidget {
-  const _NoResults({required this.query});
+  const _NoResults({required this.query, required this.filter});
 
   final String query;
+  final PasswordFilter filter;
 
   @override
   Widget build(BuildContext context) {
@@ -322,10 +389,20 @@ class _NoResults extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(32, 40, 32, 0),
       child: Column(
         children: [
-          Icon(Icons.search_off_rounded, size: 44, color: colors.accent),
+          Icon(
+            query.isEmpty && filter.favoritesOnly
+                ? Icons.star_border_rounded
+                : Icons.search_off_rounded,
+            size: 44,
+            color: colors.accent,
+          ),
           const SizedBox(height: 12),
           Text(
-            'No encontramos nada para "$query"',
+            query.isNotEmpty
+                ? 'No encontramos nada para "$query"'
+                : filter.favoritesOnly
+                ? 'Aún no tienes favoritas. Abre una cuenta y toca la estrella.'
+                : 'No hay contraseñas en esta categoría.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
               color: colors.textSecondary,
@@ -339,16 +416,45 @@ class _NoResults extends StatelessWidget {
 }
 
 class _PasswordTile extends StatelessWidget {
-  const _PasswordTile({required this.entry, required this.onTap});
+  const _PasswordTile({
+    required this.entry,
+    required this.sort,
+    required this.onTap,
+    required this.onCopy,
+  });
 
   final PasswordEntry entry;
+  final PasswordSort sort;
   final VoidCallback onTap;
+  final VoidCallback onCopy;
+
+  String? get _usage {
+    final used = entry.lastUsedAt;
+    return switch (sort) {
+      PasswordSort.name => null,
+      PasswordSort.mostCopied => [
+        switch (entry.copyCount) {
+          0 => 'Sin copias',
+          1 => '1 copia',
+          final n => '$n copias',
+        },
+        if (used != null) formatRelative(used),
+      ].join(' · '),
+      PasswordSort.recentlyUsed =>
+        used == null ? 'Sin usar todavía' : 'Usada ${formatRelative(used)}',
+      PasswordSort.recentlyAdded =>
+        'Agregada ${formatRelative(entry.createdAt)}',
+      PasswordSort.recentlyUpdated =>
+        'Modificada ${formatRelative(entry.updatedAt)}',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final subtitle = entry.username.isNotEmpty ? entry.username : entry.website;
+    final usage = _usage;
 
     return Material(
       color: colors.surface,
@@ -360,7 +466,29 @@ class _PasswordTile extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
           child: Row(
             children: [
-              EntryAvatar(title: entry.title, icon: entry.icon),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  EntryAvatar(title: entry.title, icon: entry.icon),
+                  if (entry.favorite)
+                    Positioned(
+                      right: -5,
+                      bottom: -5,
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.star_rounded,
+                          size: 17,
+                          color: Colors.amber.shade600,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -384,14 +512,26 @@ class _PasswordTile extends StatelessWidget {
                           color: colors.textSecondary,
                         ),
                       ),
+                    if (usage != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          usage,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.accent,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
               IconButton(
                 tooltip: 'Copiar contraseña',
                 icon: Icon(Icons.copy_rounded, color: colors.accent),
-                onPressed: () =>
-                    copySecret(context, 'Contraseña', entry.password),
+                onPressed: onCopy,
               ),
             ],
           ),
@@ -496,6 +636,75 @@ class _ErrorState extends StatelessWidget {
             FilledButton(onPressed: onRetry, child: const Text('Reintentar')),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({
+    required this.selected,
+    required this.hasFavorites,
+    required this.categories,
+    required this.onSelected,
+  });
+
+  final PasswordFilter selected;
+  final bool hasFavorites;
+  final Set<PasswordCategory> categories;
+  final ValueChanged<PasswordFilter> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final ordered = [
+      for (final c in PasswordCategory.values)
+        if (categories.contains(c)) c,
+    ];
+    if (!hasFavorites && ordered.isEmpty && selected.isAll) {
+      return const SizedBox.shrink();
+    }
+
+    Widget chip(PasswordFilter filter, String label, IconData? icon) {
+      final isSelected = selected == filter;
+      return ChoiceChip(
+        avatar: icon == null
+            ? null
+            : Icon(
+                icon,
+                size: 18,
+                color: isSelected
+                    ? colors.onButton
+                    : filter.favoritesOnly
+                    ? Colors.amber.shade600
+                    : colors.textSecondary,
+              ),
+        label: Text(label),
+        selected: isSelected,
+        showCheckmark: false,
+        onSelected: (_) =>
+            onSelected(isSelected ? const PasswordFilter.all() : filter),
+      );
+    }
+
+    return SizedBox(
+      height: 48,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
+        children: [
+          for (final widget in [
+            chip(const PasswordFilter.all(), 'Todas', null),
+            if (hasFavorites || selected.favoritesOnly)
+              chip(
+                const PasswordFilter.favorites(),
+                'Favoritas',
+                Icons.star_rounded,
+              ),
+            for (final c in ordered)
+              chip(PasswordFilter.category(c), c.label, c.icon),
+          ]) ...[widget, const SizedBox(width: 8)],
+        ],
       ),
     );
   }

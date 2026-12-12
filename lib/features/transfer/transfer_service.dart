@@ -88,23 +88,44 @@ class TransferService {
             .customSelect('PRAGMA transfer.table_info(personal_passwords)')
             .map((row) => row.read<String>('name'))
             .get();
-        final hasIcon = columns.contains('icon');
+        String column(String name, String fallback) =>
+            columns.contains(name) ? name : fallback;
         final changed = await _db.customUpdate(
           'INSERT INTO main.personal_passwords '
           '(id, title, username, password, website, notes, created_at, '
-          'updated_at, icon) '
+          'updated_at, icon, category, favorite, copy_count, last_used_at) '
           'SELECT id, title, username, password, website, notes, created_at, '
-          'updated_at, ${hasIcon ? 'icon' : 'NULL'} '
+          'updated_at, ${column('icon', 'NULL')}, '
+          '${column('category', 'NULL')}, ${column('favorite', '0')}, '
+          '${column('copy_count', '0')}, ${column('last_used_at', 'NULL')} '
           'FROM transfer.personal_passwords WHERE true '
           'ON CONFLICT(id) DO UPDATE SET '
           'title = excluded.title, username = excluded.username, '
           'password = excluded.password, website = excluded.website, '
           'notes = excluded.notes, updated_at = excluded.updated_at, '
-          'icon = excluded.icon '
+          'icon = excluded.icon, category = excluded.category '
           'WHERE excluded.updated_at > main.personal_passwords.updated_at',
           updates: {_db.personalPasswords},
           updateKind: UpdateKind.update,
         );
+        if (columns.contains('copy_count')) {
+          await _db.customUpdate(
+            'UPDATE main.personal_passwords AS m SET '
+            'favorite = max(m.favorite, t.favorite), '
+            'copy_count = max(m.copy_count, t.copy_count), '
+            'last_used_at = max(coalesce(m.last_used_at, 0), '
+            'coalesce(t.last_used_at, 0)) '
+            'FROM transfer.personal_passwords AS t WHERE t.id = m.id',
+            updates: {_db.personalPasswords},
+            updateKind: UpdateKind.update,
+          );
+          await _db.customUpdate(
+            'UPDATE main.personal_passwords SET last_used_at = NULL '
+            'WHERE last_used_at = 0',
+            updates: {_db.personalPasswords},
+            updateKind: UpdateKind.update,
+          );
+        }
         if (tables.contains('password_history')) {
           await _db.customUpdate(
             'INSERT INTO main.password_history '

@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../features/passwords/password_category.dart';
 import '../../features/passwords/password_entry.dart';
 import '../storage/secure_store.dart';
 
@@ -22,6 +23,10 @@ class PersonalPasswords extends Table {
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   BlobColumn get icon => blob().nullable()();
+  TextColumn get category => textEnum<PasswordCategory>().nullable()();
+  BoolColumn get favorite => boolean().withDefault(const Constant(false))();
+  IntColumn get copyCount => integer().withDefault(const Constant(0))();
+  DateTimeColumn get lastUsedAt => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -67,7 +72,7 @@ class PocketDatabase extends _$PocketDatabase {
   static const fileName = 'pocket.db';
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -79,6 +84,12 @@ class PocketDatabase extends _$PocketDatabase {
       }
       if (from < 3) {
         await m.addColumn(personalPasswords, personalPasswords.icon);
+      }
+      if (from < 4) {
+        await m.addColumn(personalPasswords, personalPasswords.category);
+        await m.addColumn(personalPasswords, personalPasswords.favorite);
+        await m.addColumn(personalPasswords, personalPasswords.copyCount);
+        await m.addColumn(personalPasswords, personalPasswords.lastUsedAt);
       }
     },
   );

@@ -104,6 +104,56 @@ class $PersonalPasswordsTable extends PersonalPasswords
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<PasswordCategory?, String>
+  category =
+      GeneratedColumn<String>(
+        'category',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<PasswordCategory?>(
+        $PersonalPasswordsTable.$convertercategoryn,
+      );
+  static const VerificationMeta _favoriteMeta = const VerificationMeta(
+    'favorite',
+  );
+  @override
+  late final GeneratedColumn<bool> favorite = GeneratedColumn<bool>(
+    'favorite',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("favorite" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _copyCountMeta = const VerificationMeta(
+    'copyCount',
+  );
+  @override
+  late final GeneratedColumn<int> copyCount = GeneratedColumn<int>(
+    'copy_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastUsedAtMeta = const VerificationMeta(
+    'lastUsedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastUsedAt = GeneratedColumn<DateTime>(
+    'last_used_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     title,
@@ -114,6 +164,10 @@ class $PersonalPasswordsTable extends PersonalPasswords
     createdAt,
     updatedAt,
     icon,
+    category,
+    favorite,
+    copyCount,
+    lastUsedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -188,6 +242,27 @@ class $PersonalPasswordsTable extends PersonalPasswords
         icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
       );
     }
+    if (data.containsKey('favorite')) {
+      context.handle(
+        _favoriteMeta,
+        favorite.isAcceptableOrUnknown(data['favorite']!, _favoriteMeta),
+      );
+    }
+    if (data.containsKey('copy_count')) {
+      context.handle(
+        _copyCountMeta,
+        copyCount.isAcceptableOrUnknown(data['copy_count']!, _copyCountMeta),
+      );
+    }
+    if (data.containsKey('last_used_at')) {
+      context.handle(
+        _lastUsedAtMeta,
+        lastUsedAt.isAcceptableOrUnknown(
+          data['last_used_at']!,
+          _lastUsedAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -233,6 +308,24 @@ class $PersonalPasswordsTable extends PersonalPasswords
         DriftSqlType.blob,
         data['${effectivePrefix}icon'],
       ),
+      category: $PersonalPasswordsTable.$convertercategoryn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}category'],
+        ),
+      ),
+      favorite: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}favorite'],
+      )!,
+      copyCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}copy_count'],
+      )!,
+      lastUsedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_used_at'],
+      ),
     );
   }
 
@@ -240,6 +333,13 @@ class $PersonalPasswordsTable extends PersonalPasswords
   $PersonalPasswordsTable createAlias(String alias) {
     return $PersonalPasswordsTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<PasswordCategory, String, String>
+  $convertercategory = const EnumNameConverter<PasswordCategory>(
+    PasswordCategory.values,
+  );
+  static JsonTypeConverter2<PasswordCategory?, String?, String?>
+  $convertercategoryn = JsonTypeConverter2.asNullable($convertercategory);
 }
 
 class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
@@ -252,6 +352,10 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<Uint8List?> icon;
+  final Value<PasswordCategory?> category;
+  final Value<bool> favorite;
+  final Value<int> copyCount;
+  final Value<DateTime?> lastUsedAt;
   final Value<int> rowid;
   const PersonalPasswordsCompanion({
     this.id = const Value.absent(),
@@ -263,6 +367,10 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.icon = const Value.absent(),
+    this.category = const Value.absent(),
+    this.favorite = const Value.absent(),
+    this.copyCount = const Value.absent(),
+    this.lastUsedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PersonalPasswordsCompanion.insert({
@@ -275,6 +383,10 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     required DateTime createdAt,
     required DateTime updatedAt,
     this.icon = const Value.absent(),
+    this.category = const Value.absent(),
+    this.favorite = const Value.absent(),
+    this.copyCount = const Value.absent(),
+    this.lastUsedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -291,6 +403,10 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<Uint8List>? icon,
+    Expression<String>? category,
+    Expression<bool>? favorite,
+    Expression<int>? copyCount,
+    Expression<DateTime>? lastUsedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -303,6 +419,10 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (icon != null) 'icon': icon,
+      if (category != null) 'category': category,
+      if (favorite != null) 'favorite': favorite,
+      if (copyCount != null) 'copy_count': copyCount,
+      if (lastUsedAt != null) 'last_used_at': lastUsedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -317,6 +437,10 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<Uint8List?>? icon,
+    Value<PasswordCategory?>? category,
+    Value<bool>? favorite,
+    Value<int>? copyCount,
+    Value<DateTime?>? lastUsedAt,
     Value<int>? rowid,
   }) {
     return PersonalPasswordsCompanion(
@@ -329,6 +453,10 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       icon: icon ?? this.icon,
+      category: category ?? this.category,
+      favorite: favorite ?? this.favorite,
+      copyCount: copyCount ?? this.copyCount,
+      lastUsedAt: lastUsedAt ?? this.lastUsedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -363,6 +491,20 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     if (icon.present) {
       map['icon'] = Variable<Uint8List>(icon.value);
     }
+    if (category.present) {
+      map['category'] = Variable<String>(
+        $PersonalPasswordsTable.$convertercategoryn.toSql(category.value),
+      );
+    }
+    if (favorite.present) {
+      map['favorite'] = Variable<bool>(favorite.value);
+    }
+    if (copyCount.present) {
+      map['copy_count'] = Variable<int>(copyCount.value);
+    }
+    if (lastUsedAt.present) {
+      map['last_used_at'] = Variable<DateTime>(lastUsedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -381,6 +523,10 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('icon: $icon, ')
+          ..write('category: $category, ')
+          ..write('favorite: $favorite, ')
+          ..write('copyCount: $copyCount, ')
+          ..write('lastUsedAt: $lastUsedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -783,6 +929,10 @@ typedef $$PersonalPasswordsTableCreateCompanionBuilder =
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<Uint8List?> icon,
+      Value<PasswordCategory?> category,
+      Value<bool> favorite,
+      Value<int> copyCount,
+      Value<DateTime?> lastUsedAt,
       Value<int> rowid,
     });
 typedef $$PersonalPasswordsTableUpdateCompanionBuilder =
@@ -796,6 +946,10 @@ typedef $$PersonalPasswordsTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<Uint8List?> icon,
+      Value<PasswordCategory?> category,
+      Value<bool> favorite,
+      Value<int> copyCount,
+      Value<DateTime?> lastUsedAt,
       Value<int> rowid,
     });
 
@@ -850,6 +1004,27 @@ class $$PersonalPasswordsTableFilterComposer
 
   ColumnFilters<Uint8List> get icon => $composableBuilder(
     column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<PasswordCategory?, PasswordCategory, String>
+  get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<bool> get favorite => $composableBuilder(
+    column: $table.favorite,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get copyCount => $composableBuilder(
+    column: $table.copyCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -907,6 +1082,26 @@ class $$PersonalPasswordsTableOrderingComposer
     column: $table.icon,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get favorite => $composableBuilder(
+    column: $table.favorite,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get copyCount => $composableBuilder(
+    column: $table.copyCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PersonalPasswordsTableAnnotationComposer
@@ -944,6 +1139,20 @@ class $$PersonalPasswordsTableAnnotationComposer
 
   GeneratedColumn<Uint8List> get icon =>
       $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PasswordCategory?, String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<bool> get favorite =>
+      $composableBuilder(column: $table.favorite, builder: (column) => column);
+
+  GeneratedColumn<int> get copyCount =>
+      $composableBuilder(column: $table.copyCount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => column,
+  );
 }
 
 class $$PersonalPasswordsTableTableManager
@@ -995,6 +1204,10 @@ class $$PersonalPasswordsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<Uint8List?> icon = const Value.absent(),
+                Value<PasswordCategory?> category = const Value.absent(),
+                Value<bool> favorite = const Value.absent(),
+                Value<int> copyCount = const Value.absent(),
+                Value<DateTime?> lastUsedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PersonalPasswordsCompanion(
                 id: id,
@@ -1006,6 +1219,10 @@ class $$PersonalPasswordsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 icon: icon,
+                category: category,
+                favorite: favorite,
+                copyCount: copyCount,
+                lastUsedAt: lastUsedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1019,6 +1236,10 @@ class $$PersonalPasswordsTableTableManager
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<Uint8List?> icon = const Value.absent(),
+                Value<PasswordCategory?> category = const Value.absent(),
+                Value<bool> favorite = const Value.absent(),
+                Value<int> copyCount = const Value.absent(),
+                Value<DateTime?> lastUsedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PersonalPasswordsCompanion.insert(
                 id: id,
@@ -1030,6 +1251,10 @@ class $$PersonalPasswordsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 icon: icon,
+                category: category,
+                favorite: favorite,
+                copyCount: copyCount,
+                lastUsedAt: lastUsedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

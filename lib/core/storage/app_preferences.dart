@@ -8,6 +8,7 @@ class AppPreferences {
   static const _themeModeKey = 'theme_mode';
   static const _onlineIconsKey = 'online_icons';
   static const _generatorKey = 'generator_options';
+  static const _passwordSortKey = 'password_sort';
 
   final SharedPreferences _prefs;
 
@@ -29,6 +30,11 @@ class AppPreferences {
 
   Future<void> setThemeMode(ThemeMode mode) =>
       _prefs.setString(_themeModeKey, mode.name);
+
+  String? get passwordSort => _prefs.getString(_passwordSortKey);
+
+  Future<void> setPasswordSort(String name) =>
+      _prefs.setString(_passwordSortKey, name);
 
   String? get generatorOptions => _prefs.getString(_generatorKey);
 

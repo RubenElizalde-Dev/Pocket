@@ -1,9 +1,11 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:material_ui/material_ui.dart' show IconData, Icons;
 
 import '../../core/database/pocket_database.dart';
 import '../../core/storage/secure_store.dart';
+import 'password_category.dart';
 import 'password_entry.dart';
 import 'password_health.dart';
 
@@ -16,7 +18,11 @@ class PasswordRepository {
   final PocketDatabase _db;
   final SecureStore _store;
 
-  Stream<List<PasswordEntry>> watch({String query = ''}) {
+  Stream<List<PasswordEntry>> watch({
+    String query = '',
+    PasswordFilter filter = const PasswordFilter.all(),
+    PasswordSort sort = PasswordSort.name,
+  }) {
     final select = _db.select(_db.personalPasswords);
     final text = query.trim();
     if (text.isNotEmpty) {
@@ -29,11 +35,72 @@ class PasswordRepository {
             row.website.like(pattern, escapeChar: _escape),
       );
     }
+    if (filter.favoritesOnly) {
+      select.where((row) => row.favorite.equals(true));
+    }
+    final category = filter.category;
+    if (category != null) {
+      select.where((row) => row.category.equalsValue(category));
+    }
     select.orderBy([
+      (row) => OrderingTerm.desc(row.favorite),
+      ...switch (sort) {
+        PasswordSort.name =>
+          const <OrderClauseGenerator<$PersonalPasswordsTable>>[],
+        PasswordSort.mostCopied => [
+          (row) => OrderingTerm.desc(row.copyCount),
+          (row) => OrderingTerm.desc(row.lastUsedAt, nulls: NullsOrder.last),
+        ],
+        PasswordSort.recentlyUsed => [
+          (row) => OrderingTerm.desc(row.lastUsedAt, nulls: NullsOrder.last),
+        ],
+        PasswordSort.recentlyAdded => [
+          (row) => OrderingTerm.desc(row.createdAt),
+        ],
+        PasswordSort.recentlyUpdated => [
+          (row) => OrderingTerm.desc(row.updatedAt),
+        ],
+      },
       (row) => OrderingTerm(expression: row.title.collate(Collate.noCase)),
     ]);
     return select.watch();
   }
+
+  Stream<Set<PasswordCategory>> watchUsedCategories() {
+    final table = _db.personalPasswords;
+    final query = _db.selectOnly(table, distinct: true)
+      ..addColumns([table.category])
+      ..where(table.category.isNotNull());
+    return query.watch().map(
+      (rows) => {
+        for (final row in rows)
+          ?$PersonalPasswordsTable.$convertercategoryn.fromSql(
+            row.read(table.category),
+          ),
+      },
+    );
+  }
+
+  Stream<bool> watchHasFavorites() {
+    final table = _db.personalPasswords;
+    final count = table.id.count();
+    final query = _db.selectOnly(table)
+      ..addColumns([count])
+      ..where(table.favorite.equals(true));
+    return query.map((row) => (row.read(count) ?? 0) > 0).watchSingle();
+  }
+
+  Future<void> setFavorite(String id, bool favorite) =>
+      (_db.update(_db.personalPasswords)..where((row) => row.id.equals(id)))
+          .write(PersonalPasswordsCompanion(favorite: Value(favorite)));
+
+  Future<void> recordCopy(String id) => _db.customUpdate(
+    'UPDATE personal_passwords SET copy_count = copy_count + 1, '
+    'last_used_at = ? WHERE id = ?',
+    variables: [Variable(DateTime.now()), Variable(id)],
+    updates: {_db.personalPasswords},
+    updateKind: UpdateKind.update,
+  );
 
   Stream<PasswordHealthReport> watchHealth() => watch().asyncMap(
     (entries) async => PasswordHealthReport.analyze(
@@ -89,9 +156,24 @@ class PasswordRepository {
         );
       }
     }
-    await _db
-        .into(_db.personalPasswords)
-        .insertOnConflictUpdate(_companion(entry));
+    if (previous == null) {
+      await _db.into(_db.personalPasswords).insert(_companion(entry));
+    } else {
+      await (_db.update(
+        _db.personalPasswords,
+      )..where((row) => row.id.equals(entry.id))).write(
+        PersonalPasswordsCompanion(
+          title: Value(entry.title),
+          username: Value(entry.username),
+          password: Value(entry.password),
+          website: Value(entry.website),
+          notes: Value(entry.notes),
+          updatedAt: Value(entry.updatedAt),
+          icon: Value(entry.icon),
+          category: Value(entry.category),
+        ),
+      );
+    }
   });
 
   Future<void> delete(String id) => _db.transaction(() async {
@@ -145,5 +227,43 @@ class PasswordRepository {
         createdAt: entry.createdAt,
         updatedAt: entry.updatedAt,
         icon: Value(entry.icon),
+        category: Value(entry.category),
+        favorite: Value(entry.favorite),
+        copyCount: Value(entry.copyCount),
+        lastUsedAt: Value(entry.lastUsedAt),
       );
+}
+
+enum PasswordSort {
+  name('Nombre (A-Z)', Icons.sort_by_alpha_rounded),
+  mostCopied('Más copiadas', Icons.content_copy_rounded),
+  recentlyUsed('Usadas recientemente', Icons.history_rounded),
+  recentlyAdded('Agregadas recientemente', Icons.fiber_new_rounded),
+  recentlyUpdated('Modificadas recientemente', Icons.edit_calendar_rounded);
+
+  const PasswordSort(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+class PasswordFilter {
+  const PasswordFilter.all() : favoritesOnly = false, category = null;
+  const PasswordFilter.favorites() : favoritesOnly = true, category = null;
+  const PasswordFilter.category(PasswordCategory this.category)
+    : favoritesOnly = false;
+
+  final bool favoritesOnly;
+  final PasswordCategory? category;
+
+  bool get isAll => !favoritesOnly && category == null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PasswordFilter &&
+      other.favoritesOnly == favoritesOnly &&
+      other.category == category;
+
+  @override
+  int get hashCode => Object.hash(favoritesOnly, category);
 }
