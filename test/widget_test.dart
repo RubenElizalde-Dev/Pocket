@@ -12,6 +12,7 @@ import 'package:pocket/core/net/icon_finder.dart';
 import 'package:pocket/core/security/app_lock.dart';
 import 'package:pocket/core/security/authenticator.dart';
 import 'package:pocket/core/storage/app_preferences.dart';
+import 'package:pocket/core/utils/website_link.dart';
 import 'package:pocket/core/widgets/pocket_logo.dart';
 import 'package:pocket/features/home/home_screen.dart';
 import 'package:pocket/features/passwords/password_category.dart';
@@ -417,6 +418,20 @@ void main() {
     );
     expect(PasswordCategory.suggest('Instagram', ''), PasswordCategory.social);
     expect(PasswordCategory.suggest('Casa', ''), isNull);
+  });
+
+  test('Website links open only real web addresses', () {
+    expect(websiteUri('netflix.com').toString(), 'https://netflix.com');
+    expect(
+      websiteUri('https://www.bbva.mx/personas').toString(),
+      'https://www.bbva.mx/personas',
+    );
+    expect(websiteUri('http://router.local.lan')?.scheme, 'http');
+    expect(websiteUri(''), isNull);
+    expect(websiteUri('mi banco'), isNull);
+    expect(websiteUri('localhost'), isNull);
+    expect(websiteUri('javascript:alert(1)'), isNull);
+    expect(websiteUri('file:///etc/passwd'), isNull);
   });
 
   test('Icon finder picks the right places to look', () {

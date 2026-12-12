@@ -1,11 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/database/pocket_database.dart';
 import '../../core/theme/pocket_colors.dart';
 import '../../core/utils/date_format.dart';
 import '../../core/utils/secure_clipboard.dart';
+import '../../core/utils/website_link.dart';
 import 'password_entry.dart';
 
 enum PasswordDetailAction { edit, delete }
@@ -75,6 +77,19 @@ class _PasswordDetailSheetState extends State<_PasswordDetailSheet> {
   void _copy(String label, String value) {
     widget.onCopied?.call();
     copySecret(context, label, value);
+  }
+
+  Future<void> _openWebsite(Uri uri) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (opened || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('No se pudo abrir el sitio web.')),
+      );
   }
 
   void _toggleFavorite() {
@@ -177,6 +192,14 @@ class _PasswordDetailSheetState extends State<_PasswordDetailSheet> {
               _DetailField(
                 label: 'Sitio web',
                 value: entry.website,
+                extra: switch (websiteUri(entry.website)) {
+                  final uri? => IconButton(
+                    tooltip: 'Abrir sitio web',
+                    icon: Icon(Icons.open_in_new_rounded, color: colors.accent),
+                    onPressed: () => _openWebsite(uri),
+                  ),
+                  null => null,
+                },
                 onCopy: () => _copy('Sitio web', entry.website),
               ),
             if (entry.notes.isNotEmpty)
