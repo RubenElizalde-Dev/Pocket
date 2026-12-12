@@ -365,6 +365,49 @@ void main() {
     expect(IconFinder.matchScore('Netflix', 'Disney+'), isNull);
   });
 
+  test('Generator follows the chosen options', () {
+    final noExtras = PasswordGenerator.generate(
+      length: 30,
+      uppercase: false,
+      digits: false,
+      symbols: false,
+    );
+    expect(noExtras, hasLength(30));
+    expect(noExtras, matches(RegExp(r'^[a-z]+$')));
+
+    final full = PasswordGenerator.generate(length: 8);
+    expect(full, hasLength(8));
+    expect(full, matches(RegExp('[A-Z]')));
+    expect(full, matches(RegExp('[0-9]')));
+    expect(full, matches(RegExp(r'[^a-zA-Z0-9]')));
+
+    final phrase = PasswordGenerator.passphrase(words: 3);
+    expect(
+      phrase,
+      matches(RegExp(r'^[A-Z][a-z]+-[A-Z][a-z]+-[A-Z][a-z]+-\d{2}$')),
+    );
+
+    final plain = PasswordGenerator.passphrase(
+      words: 5,
+      separator: ' ',
+      capitalize: false,
+      addNumber: false,
+    );
+    expect(plain.split(' '), hasLength(5));
+    expect(plain, matches(RegExp(r'^[a-z ]+$')));
+
+    const options = GeneratorOptions(
+      mode: GeneratorMode.passphrase,
+      words: 6,
+      separator: '.',
+    );
+    final restored = GeneratorOptions.fromJson(options.toJson());
+    expect(restored.mode, GeneratorMode.passphrase);
+    expect(restored.words, 6);
+    expect(restored.separator, '.');
+    expect(GeneratorOptions.fromJson('basura').length, 16);
+  });
+
   test('Password strength rates weak and strong passwords', () {
     expect(PasswordStrengthMeter.evaluate('1234'), PasswordStrength.weak);
     expect(PasswordStrengthMeter.evaluate('12345678'), PasswordStrength.weak);

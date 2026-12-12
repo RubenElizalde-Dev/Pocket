@@ -7,6 +7,7 @@ class AppPreferences {
   static const _privacyIntroSeenKey = 'privacy_intro_seen';
   static const _themeModeKey = 'theme_mode';
   static const _onlineIconsKey = 'online_icons';
+  static const _generatorKey = 'generator_options';
 
   final SharedPreferences _prefs;
 
@@ -28,6 +29,11 @@ class AppPreferences {
 
   Future<void> setThemeMode(ThemeMode mode) =>
       _prefs.setString(_themeModeKey, mode.name);
+
+  String? get generatorOptions => _prefs.getString(_generatorKey);
+
+  Future<void> setGeneratorOptions(String json) =>
+      _prefs.setString(_generatorKey, json);
 
   late final ValueNotifier<bool> onlineIcons = ValueNotifier(
     _prefs.getBool(_onlineIconsKey) ?? false,

@@ -80,6 +80,57 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w800,
         ),
       ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: colors.button,
+        inactiveTrackColor: colors.tile,
+        thumbColor: colors.button,
+        overlayColor: colors.button.withValues(alpha: 0.15),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? Colors.white
+              : colors.textSecondary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? colors.button
+              : colors.tile,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? Colors.transparent
+              : colors.textSecondary.withValues(alpha: 0.4),
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? colors.button
+                : Colors.transparent,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? colors.onButton
+                : colors.textPrimary,
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        selectedColor: colors.button,
+        secondarySelectedColor: colors.button,
+        labelStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontWeight: FontWeight.w700,
+          color: colors.textPrimary,
+        ),
+        secondaryLabelStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontWeight: FontWeight.w700,
+          color: colors.onButton,
+        ),
+      ),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
       ),

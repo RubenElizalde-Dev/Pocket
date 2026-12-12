@@ -9,7 +9,7 @@ import '../../core/theme/pocket_colors.dart';
 import 'online_icons.dart';
 import 'password_detail_sheet.dart';
 import 'password_entry.dart';
-import 'password_generator.dart';
+import 'password_generator_sheet.dart';
 import 'password_strength_bar.dart';
 
 class PasswordFormScreen extends StatefulWidget {
@@ -139,9 +139,11 @@ class _PasswordFormScreenState extends State<PasswordFormScreen> {
     super.dispose();
   }
 
-  void _generate() {
+  Future<void> _generate() async {
+    final generated = await showPasswordGenerator(context);
+    if (generated == null || !mounted) return;
     setState(() {
-      _password.text = PasswordGenerator.generate();
+      _password.text = generated;
       _obscure = false;
     });
   }
@@ -251,7 +253,7 @@ class _PasswordFormScreenState extends State<PasswordFormScreen> {
                                   setState(() => _obscure = !_obscure),
                             ),
                             IconButton(
-                              tooltip: 'Generar contraseña segura',
+                              tooltip: 'Generar contraseña',
                               icon: Icon(
                                 Icons.auto_awesome_rounded,
                                 color: colors.accent,
