@@ -110,8 +110,8 @@ class _SplashScreenState extends State<SplashScreen>
                     style: TextStyle(
                       color: colors.textPrimary,
                       fontSize: 36,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
                     ),
                   ),
                 ),

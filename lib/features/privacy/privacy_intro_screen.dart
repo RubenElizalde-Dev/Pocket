@@ -61,7 +61,7 @@ class PrivacyIntroScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       textStyle: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     onPressed: () => _accept(context),
@@ -110,7 +110,7 @@ class _PrivacyContent extends StatelessWidget {
           textAlign: TextAlign.center,
           style: textTheme.headlineSmall?.copyWith(
             color: colors.textPrimary,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 12),
@@ -196,7 +196,7 @@ class _PrivacyPoint extends StatelessWidget {
                   title,
                   style: textTheme.titleMedium?.copyWith(
                     color: colors.textPrimary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 4),
