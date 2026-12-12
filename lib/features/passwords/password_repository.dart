@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../../core/database/pocket_database.dart';
 import '../../core/storage/secure_store.dart';
 import 'password_entry.dart';
+import 'password_health.dart';
 
 class PasswordRepository {
   const PasswordRepository(this._db, [this._store = const SecureStore()]);
@@ -32,6 +33,27 @@ class PasswordRepository {
       (row) => OrderingTerm(expression: row.title.collate(Collate.noCase)),
     ]);
     return select.watch();
+  }
+
+  Stream<PasswordHealthReport> watchHealth() => watch().asyncMap(
+    (entries) async => PasswordHealthReport.analyze(
+      entries,
+      await lastPasswordChanges(),
+      DateTime.now(),
+    ),
+  );
+
+  Future<Map<String, DateTime>> lastPasswordChanges() async {
+    final history = _db.passwordHistory;
+    final latest = history.changedAt.max();
+    final query = _db.selectOnly(history)
+      ..addColumns([history.entryId, latest])
+      ..where(history.field.equalsValue(PasswordField.password))
+      ..groupBy([history.entryId]);
+    final rows = await query.get();
+    return {
+      for (final row in rows) row.read(history.entryId)!: row.read(latest)!,
+    };
   }
 
   Stream<List<PasswordChange>> watchHistory(String entryId) {

@@ -21,3 +21,8 @@ String formatDateTime(DateTime value) {
   return '${local.day} ${_months[local.month - 1]} ${local.year}, '
       '$hour12:$minute\u00a0$period';
 }
+
+String formatDate(DateTime value) {
+  final local = value.toLocal();
+  return '${local.day} ${_months[local.month - 1]} ${local.year}';
+}

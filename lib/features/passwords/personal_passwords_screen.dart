@@ -5,6 +5,8 @@ import '../../core/theme/pocket_colors.dart';
 import 'password_detail_sheet.dart';
 import 'password_entry.dart';
 import 'password_form_screen.dart';
+import 'password_health.dart';
+import 'password_health_screen.dart';
 import 'password_repository.dart';
 
 class PersonalPasswordsScreen extends StatefulWidget {
@@ -19,6 +21,7 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
   final _search = TextEditingController();
   PasswordRepository? _repository;
   Stream<List<PasswordEntry>>? _stream;
+  Stream<PasswordHealthReport>? _health;
 
   PasswordRepository get _repo => _repository!;
 
@@ -28,6 +31,7 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
     if (_repository == null) {
       _repository = PasswordRepository(DatabaseScope.of(context));
       _stream = _repo.watch();
+      _health = _repo.watchHealth();
     }
   }
 
@@ -35,6 +39,14 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
   void dispose() {
     _search.dispose();
     super.dispose();
+  }
+
+  void _openHealth() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PasswordHealthScreen(repository: _repo),
+      ),
+    );
   }
 
   void _watch() {
@@ -128,7 +140,17 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
         final hasAny = searching || (entries?.isNotEmpty ?? false);
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Contraseñas personales')),
+          appBar: AppBar(
+            title: const Text('Contraseñas personales'),
+            actions: [
+              if (hasAny)
+                IconButton(
+                  tooltip: 'Revisión de seguridad',
+                  icon: const Icon(Icons.health_and_safety_outlined),
+                  onPressed: _openHealth,
+                ),
+            ],
+          ),
           floatingActionButton: hasAny
               ? FloatingActionButton.extended(
                   onPressed: _add,
@@ -144,6 +166,19 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
               ? _EmptyState(onAdd: _add)
               : Column(
                   children: [
+                    StreamBuilder<PasswordHealthReport>(
+                      stream: _health,
+                      builder: (context, health) {
+                        final report = health.data;
+                        if (report == null || report.allGood) {
+                          return const SizedBox.shrink();
+                        }
+                        return _HealthBanner(
+                          atRisk: report.atRisk,
+                          onTap: _openHealth,
+                        );
+                      },
+                    ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                       child: TextField(
@@ -188,6 +223,63 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
                 ),
         );
       },
+    );
+  }
+}
+
+class _HealthBanner extends StatelessWidget {
+  const _HealthBanner({required this.atRisk, required this.onTap});
+
+  final int atRisk;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+      child: Material(
+        color: colors.tile,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+            child: Row(
+              children: [
+                Icon(Icons.shield_outlined, color: colors.accent),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        atRisk == 1
+                            ? '1 contraseña necesita atención'
+                            : '$atRisk contraseñas necesitan atención',
+                        style: textTheme.titleSmall?.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        'Toca para ver la revisión de seguridad.',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: colors.accent),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

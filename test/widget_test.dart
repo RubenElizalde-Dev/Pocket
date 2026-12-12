@@ -14,6 +14,9 @@ import 'package:pocket/core/storage/app_preferences.dart';
 import 'package:pocket/core/widgets/pocket_logo.dart';
 import 'package:pocket/features/home/home_screen.dart';
 import 'package:pocket/features/passwords/password_entry.dart';
+import 'package:pocket/features/passwords/password_generator.dart';
+import 'package:pocket/features/passwords/password_health.dart';
+import 'package:pocket/features/passwords/password_strength.dart';
 import 'package:pocket/features/passwords/password_repository.dart';
 import 'package:pocket/features/passwords/personal_passwords_screen.dart';
 import 'package:pocket/features/privacy/privacy_intro_screen.dart';
@@ -329,6 +332,53 @@ void main() {
     expect(again.added, 0);
     expect(again.updated, 0);
     expect(await to.watchHistory(gmail.id).first, hasLength(1));
+  });
+
+  test('Password strength rates weak and strong passwords', () {
+    expect(PasswordStrengthMeter.evaluate('1234'), PasswordStrength.weak);
+    expect(PasswordStrengthMeter.evaluate('12345678'), PasswordStrength.weak);
+    expect(PasswordStrengthMeter.evaluate('password1'), PasswordStrength.weak);
+    expect(PasswordStrengthMeter.evaluate('aaaaaaaaaa'), PasswordStrength.weak);
+    expect(PasswordStrengthMeter.evaluate('Gatito2024'), PasswordStrength.fair);
+    expect(
+      PasswordStrengthMeter.evaluate(PasswordGenerator.generate()),
+      PasswordStrength.strong,
+    );
+  });
+
+  test('Health report finds weak, repeated and old passwords', () {
+    final now = DateTime(2026, 12, 12);
+    PasswordEntry entry(String title, String password, DateTime created) =>
+        PasswordEntry(
+          id: title,
+          title: title,
+          username: '',
+          password: password,
+          website: '',
+          notes: '',
+          createdAt: created,
+          updatedAt: created,
+        );
+    final recent = DateTime(2026, 11, 1);
+    final entries = [
+      entry('Banco', '123456', recent),
+      entry('Gmail', 'Qx7!mP2#vL9z@k', recent),
+      entry('Netflix', 'Qx7!mP2#vL9z@k', recent),
+      entry('Viejo', 'Tr0mp3ta!Azul#9', DateTime(2025, 1, 1)),
+      entry('Renovado', 'Mand4r1na\$Roja7', DateTime(2024, 1, 1)),
+      entry('Seguro', 'Pl4n3ta%Verde!2', recent),
+    ];
+
+    final report = PasswordHealthReport.analyze(entries, {
+      'Renovado': DateTime(2026, 6, 1),
+    }, now);
+
+    expect(report.weak.map((e) => e.title), ['Banco']);
+    expect(report.reused.single.map((e) => e.title), ['Gmail', 'Netflix']);
+    expect(report.old.map((a) => a.entry.title), ['Viejo']);
+    expect(report.atRisk, 4);
+    expect(report.healthy, 2);
+    expect(report.allGood, isFalse);
   });
 
   testWidgets('Theme follows the system by default', (tester) async {

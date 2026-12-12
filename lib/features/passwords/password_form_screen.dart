@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/pocket_colors.dart';
 import 'password_entry.dart';
 import 'password_generator.dart';
+import 'password_strength_bar.dart';
 
 class PasswordFormScreen extends StatefulWidget {
   const PasswordFormScreen({super.key, this.initial});
@@ -139,6 +140,12 @@ class _PasswordFormScreenState extends State<PasswordFormScreen> {
                         ),
                       ),
                       validator: (v) => _required(v, 'Escribe la contraseña'),
+                    ),
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _password,
+                      builder: (context, value, _) => value.text.isEmpty
+                          ? const SizedBox.shrink()
+                          : PasswordStrengthBar(password: value.text),
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
