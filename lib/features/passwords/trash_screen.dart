@@ -210,7 +210,7 @@ class _TrashTile extends StatelessWidget {
     final deletedAt = entry.deletedAt ?? DateTime.now();
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(18),
@@ -256,27 +256,53 @@ class _TrashTile extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 12),
           Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+            spacing: 10,
             children: [
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.textSecondary,
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    foregroundColor: Colors.red.shade400,
+                    side: BorderSide(color: Colors.red.shade200),
+                    textStyle: textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: onDelete,
+                  icon: const Icon(Icons.delete_forever_rounded, size: 20),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Eliminar'),
+                  ),
                 ),
-                onPressed: onDelete,
-                child: const Text('Eliminar para siempre'),
               ),
-              const SizedBox(width: 4),
-              FilledButton.tonalIcon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  backgroundColor: colors.tile,
-                  foregroundColor: colors.accent,
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    backgroundColor: colors.tile,
+                    foregroundColor: colors.accent,
+                    textStyle: textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: onRestore,
+                  icon: const Icon(Icons.restore_rounded, size: 20),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Restaurar'),
+                  ),
                 ),
-                onPressed: onRestore,
-                icon: const Icon(Icons.restore_rounded),
-                label: const Text('Restaurar'),
               ),
             ],
           ),

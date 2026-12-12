@@ -7,6 +7,7 @@ import '../../core/widgets/pocket_logo.dart';
 import '../passwords/password_vault.dart';
 import '../passwords/passwords_screen.dart';
 import '../transfer/transfer_screen.dart';
+import 'feature_card_look.dart';
 import 'home_feature.dart';
 import 'home_messages.dart';
 
@@ -297,6 +298,9 @@ class _FeatureGrid extends StatelessWidget {
                           child: i < row.length
                               ? _FeatureCard(
                                   feature: row[i],
+                                  look: FeatureCardLook.forIndex(
+                                    features.indexOf(row[i]),
+                                  ),
                                   onTap: () => onOpen(row[i]),
                                 )
                               : const SizedBox.shrink(),
@@ -313,93 +317,127 @@ class _FeatureGrid extends StatelessWidget {
 }
 
 class _FeatureCard extends StatelessWidget {
-  const _FeatureCard({required this.feature, required this.onTap});
+  const _FeatureCard({
+    required this.feature,
+    required this.look,
+    required this.onTap,
+  });
 
   final HomeFeature feature;
+  final FeatureCardLook look;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final tileColor = feature.useAltColor ? colors.tileAlt : colors.tile;
-    final accent = feature.useAltColor ? colors.accentAlt : colors.accent;
-    final solid = feature.useAltColor ? AppColors.sky : AppColors.orange;
+    final brightness = Theme.of(context).brightness;
+    final filled = look.filled;
+    final titleColor = filled ? look.onFilled : colors.textPrimary;
+    final bodyColor = filled
+        ? look.onFilled.withValues(alpha: 0.82)
+        : colors.textSecondary;
+    final iconBox = filled ? look.onFilled : look.color;
+    final iconColor = filled ? look.deep : Colors.white;
+    final arrowBox = filled
+        ? look.onFilled.withValues(alpha: 0.22)
+        : look.soft(brightness);
+    final arrowColor = filled
+        ? look.onFilled
+        : (brightness == Brightness.dark ? look.color : look.deep);
+    final circleIcon =
+        look.decor == CardDecor.diamonds || look.decor == CardDecor.dots;
 
     return Material(
-      color: colors.surface,
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(24),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Stack(
-          children: [
-            Positioned(
-              top: -30,
-              right: -30,
-              child: _Circle(size: 100, color: tileColor),
-            ),
-            Container(
-              constraints: const BoxConstraints(minHeight: 176),
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      color: solid,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Icon(feature.icon, color: Colors.white, size: 30),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          feature.title,
-                          style: textTheme.titleMedium?.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w800,
-                            height: 1.2,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          feature.description,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colors.textSecondary,
-                            height: 1.35,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: tileColor,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 18,
-                              color: accent,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+      child: Ink(
+        decoration: BoxDecoration(
+          color: filled ? null : colors.surface,
+          gradient: filled
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [look.color, look.deep],
+                )
+              : null,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CardDecoration(look: look, icon: feature.icon),
               ),
-            ),
-          ],
+              Container(
+                constraints: const BoxConstraints(minHeight: 176),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: iconBox,
+                        shape: circleIcon
+                            ? BoxShape.circle
+                            : BoxShape.rectangle,
+                        borderRadius: circleIcon
+                            ? null
+                            : BorderRadius.circular(18),
+                      ),
+                      child: Icon(feature.icon, color: iconColor, size: 30),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            feature.title,
+                            style: textTheme.titleMedium?.copyWith(
+                              color: titleColor,
+                              fontWeight: FontWeight.w800,
+                              height: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            feature.description,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: bodyColor,
+                              height: 1.35,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: arrowBox,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 18,
+                                color: arrowColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

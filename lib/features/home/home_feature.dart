@@ -6,12 +6,10 @@ class HomeFeature {
     required this.title,
     required this.description,
     required this.builder,
-    this.useAltColor = false,
   });
 
   final IconData icon;
   final String title;
   final String description;
   final WidgetBuilder builder;
-  final bool useAltColor;
 }
