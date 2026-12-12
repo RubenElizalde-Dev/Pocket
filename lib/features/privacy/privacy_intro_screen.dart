@@ -154,8 +154,9 @@ class _PrivacyContent extends StatelessWidget {
           title: 'Sin servidores ni nube',
           useAltColor: true,
           body:
-              'No hay cuentas, ni sincronización, ni envío de datos a ningún '
-              'lado.',
+              'No hay cuentas ni sincronización, y Pocket no envía tus datos. '
+              'Solo si activas los íconos, consulta el nombre del sitio para '
+              'traer su logo.',
         ),
         const _PrivacyPoint(
           icon: Icons.wifi_off_outlined,

@@ -342,7 +342,7 @@ class _IssueTile extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
             child: Row(
               children: [
-                EntryAvatar(title: entry.title),
+                EntryAvatar(title: entry.title, icon: entry.icon),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

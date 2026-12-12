@@ -94,6 +94,15 @@ class $PersonalPasswordsTable extends PersonalPasswords
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<Uint8List> icon = GeneratedColumn<Uint8List>(
+    'icon',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -104,6 +113,7 @@ class $PersonalPasswordsTable extends PersonalPasswords
     notes,
     createdAt,
     updatedAt,
+    icon,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -172,6 +182,12 @@ class $PersonalPasswordsTable extends PersonalPasswords
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
     return context;
   }
 
@@ -213,6 +229,10 @@ class $PersonalPasswordsTable extends PersonalPasswords
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}icon'],
+      ),
     );
   }
 
@@ -231,6 +251,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
   final Value<String> notes;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<Uint8List?> icon;
   final Value<int> rowid;
   const PersonalPasswordsCompanion({
     this.id = const Value.absent(),
@@ -241,6 +262,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     this.notes = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.icon = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PersonalPasswordsCompanion.insert({
@@ -252,6 +274,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     this.notes = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.icon = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -267,6 +290,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     Expression<String>? notes,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<Uint8List>? icon,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -278,6 +302,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
       if (notes != null) 'notes': notes,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (icon != null) 'icon': icon,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -291,6 +316,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     Value<String>? notes,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<Uint8List?>? icon,
     Value<int>? rowid,
   }) {
     return PersonalPasswordsCompanion(
@@ -302,6 +328,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      icon: icon ?? this.icon,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -333,6 +360,9 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (icon.present) {
+      map['icon'] = Variable<Uint8List>(icon.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -350,6 +380,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
           ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('icon: $icon, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -751,6 +782,7 @@ typedef $$PersonalPasswordsTableCreateCompanionBuilder =
       Value<String> notes,
       required DateTime createdAt,
       required DateTime updatedAt,
+      Value<Uint8List?> icon,
       Value<int> rowid,
     });
 typedef $$PersonalPasswordsTableUpdateCompanionBuilder =
@@ -763,6 +795,7 @@ typedef $$PersonalPasswordsTableUpdateCompanionBuilder =
       Value<String> notes,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<Uint8List?> icon,
       Value<int> rowid,
     });
 
@@ -812,6 +845,11 @@ class $$PersonalPasswordsTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get icon => $composableBuilder(
+    column: $table.icon,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -864,6 +902,11 @@ class $$PersonalPasswordsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<Uint8List> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PersonalPasswordsTableAnnotationComposer
@@ -898,6 +941,9 @@ class $$PersonalPasswordsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
 }
 
 class $$PersonalPasswordsTableTableManager
@@ -948,6 +994,7 @@ class $$PersonalPasswordsTableTableManager
                 Value<String> notes = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<Uint8List?> icon = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PersonalPasswordsCompanion(
                 id: id,
@@ -958,6 +1005,7 @@ class $$PersonalPasswordsTableTableManager
                 notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                icon: icon,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -970,6 +1018,7 @@ class $$PersonalPasswordsTableTableManager
                 Value<String> notes = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<Uint8List?> icon = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PersonalPasswordsCompanion.insert(
                 id: id,
@@ -980,6 +1029,7 @@ class $$PersonalPasswordsTableTableManager
                 notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                icon: icon,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

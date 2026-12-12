@@ -21,6 +21,7 @@ class PersonalPasswords extends Table {
   TextColumn get notes => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
+  BlobColumn get icon => blob().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -66,7 +67,7 @@ class PocketDatabase extends _$PocketDatabase {
   static const fileName = 'pocket.db';
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -75,6 +76,9 @@ class PocketDatabase extends _$PocketDatabase {
       if (from < 2) {
         await m.createTable(passwordHistory);
         await m.createIndex(passwordHistoryEntry);
+      }
+      if (from < 3) {
+        await m.addColumn(personalPasswords, personalPasswords.icon);
       }
     },
   );

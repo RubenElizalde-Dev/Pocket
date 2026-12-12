@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/pocket_database.dart';
@@ -69,7 +71,7 @@ class _PasswordDetailSheetState extends State<_PasswordDetailSheet> {
           children: [
             Row(
               children: [
-                EntryAvatar(title: entry.title),
+                EntryAvatar(title: entry.title, icon: entry.icon),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
@@ -410,30 +412,56 @@ class _HistoryTileState extends State<_HistoryTile> {
 }
 
 class EntryAvatar extends StatelessWidget {
-  const EntryAvatar({super.key, required this.title});
+  const EntryAvatar({
+    super.key,
+    required this.title,
+    this.icon,
+    this.size = 46,
+  });
 
   final String title;
+  final Uint8List? icon;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final radius = BorderRadius.circular(size * 0.3);
+    final image = icon;
+    if (image != null) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: Colors.white, borderRadius: radius),
+        clipBehavior: Clip.antiAlias,
+        child: Image.memory(
+          image,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (_, _, _) => _letter(colors),
+        ),
+      );
+    }
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: colors.tile, borderRadius: radius),
+      child: _letter(colors),
+    );
+  }
+
+  Widget _letter(PocketColors colors) {
     final letter = title.trim().isEmpty
         ? '?'
         : title.trim().characters.first.toUpperCase();
-
-    return Container(
-      width: 46,
-      height: 46,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: colors.tile,
-        borderRadius: BorderRadius.circular(14),
-      ),
+    return Center(
       child: Text(
         letter,
         style: TextStyle(
           color: colors.accent,
-          fontSize: 20,
+          fontSize: size * 0.43,
           fontWeight: FontWeight.w800,
         ),
       ),

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:pocket/core/database/pocket_database.dart';
+import 'package:pocket/core/net/icon_finder.dart';
 import 'package:pocket/core/security/app_lock.dart';
 import 'package:pocket/core/security/authenticator.dart';
 import 'package:pocket/core/storage/app_preferences.dart';
@@ -332,6 +333,36 @@ void main() {
     expect(again.added, 0);
     expect(again.updated, 0);
     expect(await to.watchHistory(gmail.id).first, hasLength(1));
+  });
+
+  test('Icon finder picks the right places to look', () {
+    expect(IconFinder.domainFrom('https://www.Netflix.com/mx'), 'netflix.com');
+    expect(IconFinder.domainFrom('bancoazteca.com.mx'), 'bancoazteca.com.mx');
+    expect(IconFinder.domainFrom('hola'), isNull);
+    expect(IconFinder.normalize('Mercado Libre'), 'mercadolibre');
+    expect(IconFinder.normalize('Teléfono'), 'telefono');
+
+    expect(IconFinder.domainsFor(title: 'Parsec', website: ''), [
+      'parsec.com',
+      'parsec.app',
+      'parsec.io',
+      'parsec.net',
+      'parsec.com.mx',
+    ]);
+    expect(IconFinder.domainsFor(title: 'Parsec', website: 'parsec.app'), [
+      'parsec.app',
+    ]);
+    expect(IconFinder.domainsFor(title: '', website: ''), isEmpty);
+
+    final search = IconFinder.storeSearch('Spotify')!;
+    expect(search.scheme, 'https');
+    expect(search.queryParameters['term'], 'Spotify');
+    expect(IconFinder.storeSearch('  '), isNull);
+
+    expect(IconFinder.matchScore('Parsec', 'Parsec'), 0);
+    expect(IconFinder.matchScore('Spotify', 'Spotify: Música y podcasts'), 1);
+    expect(IconFinder.matchScore('Parsec', 'Parsec Puzzle Game'), 1);
+    expect(IconFinder.matchScore('Netflix', 'Disney+'), isNull);
   });
 
   test('Password strength rates weak and strong passwords', () {

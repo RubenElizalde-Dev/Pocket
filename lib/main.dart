@@ -56,23 +56,26 @@ class _PocketAppState extends State<PocketApp> {
 
   @override
   Widget build(BuildContext context) {
-    return AppLockScope(
-      controller: _lockController,
-      child: DatabaseScope(
-        database: widget.database,
-        child: ThemeScope(
-          controller: _themeController,
-          child: ValueListenableBuilder<ThemeMode>(
-            valueListenable: _themeController,
-            builder: (context, themeMode, _) => MaterialApp(
-              title: 'Pocket',
-              debugShowCheckedModeBanner: false,
-              theme: AppTheme.light(),
-              darkTheme: AppTheme.dark(),
-              themeMode: themeMode,
-              builder: (context, child) =>
-                  AppLockGate(controller: _lockController, child: child!),
-              home: SplashScreen(preferences: widget.preferences),
+    return PreferencesScope(
+      preferences: widget.preferences,
+      child: AppLockScope(
+        controller: _lockController,
+        child: DatabaseScope(
+          database: widget.database,
+          child: ThemeScope(
+            controller: _themeController,
+            child: ValueListenableBuilder<ThemeMode>(
+              valueListenable: _themeController,
+              builder: (context, themeMode, _) => MaterialApp(
+                title: 'Pocket',
+                debugShowCheckedModeBanner: false,
+                theme: AppTheme.light(),
+                darkTheme: AppTheme.dark(),
+                themeMode: themeMode,
+                builder: (context, child) =>
+                    AppLockGate(controller: _lockController, child: child!),
+                home: SplashScreen(preferences: widget.preferences),
+              ),
             ),
           ),
         ),

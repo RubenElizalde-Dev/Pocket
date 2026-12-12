@@ -84,15 +84,23 @@ class TransferService {
             )
             .map((row) => row.read<int>('c'))
             .getSingle();
+        final columns = await _db
+            .customSelect('PRAGMA transfer.table_info(personal_passwords)')
+            .map((row) => row.read<String>('name'))
+            .get();
+        final hasIcon = columns.contains('icon');
         final changed = await _db.customUpdate(
           'INSERT INTO main.personal_passwords '
-          '(id, title, username, password, website, notes, created_at, updated_at) '
-          'SELECT id, title, username, password, website, notes, created_at, updated_at '
+          '(id, title, username, password, website, notes, created_at, '
+          'updated_at, icon) '
+          'SELECT id, title, username, password, website, notes, created_at, '
+          'updated_at, ${hasIcon ? 'icon' : 'NULL'} '
           'FROM transfer.personal_passwords WHERE true '
           'ON CONFLICT(id) DO UPDATE SET '
           'title = excluded.title, username = excluded.username, '
           'password = excluded.password, website = excluded.website, '
-          'notes = excluded.notes, updated_at = excluded.updated_at '
+          'notes = excluded.notes, updated_at = excluded.updated_at, '
+          'icon = excluded.icon '
           'WHERE excluded.updated_at > main.personal_passwords.updated_at',
           updates: {_db.personalPasswords},
           updateKind: UpdateKind.update,

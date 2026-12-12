@@ -6,6 +6,7 @@ class AppPreferences {
 
   static const _privacyIntroSeenKey = 'privacy_intro_seen';
   static const _themeModeKey = 'theme_mode';
+  static const _onlineIconsKey = 'online_icons';
 
   final SharedPreferences _prefs;
 
@@ -27,4 +28,30 @@ class AppPreferences {
 
   Future<void> setThemeMode(ThemeMode mode) =>
       _prefs.setString(_themeModeKey, mode.name);
+
+  late final ValueNotifier<bool> onlineIcons = ValueNotifier(
+    _prefs.getBool(_onlineIconsKey) ?? false,
+  );
+
+  Future<void> setOnlineIcons(bool enabled) async {
+    onlineIcons.value = enabled;
+    await _prefs.setBool(_onlineIconsKey, enabled);
+  }
+}
+
+class PreferencesScope extends InheritedWidget {
+  const PreferencesScope({
+    super.key,
+    required this.preferences,
+    required super.child,
+  });
+
+  final AppPreferences preferences;
+
+  static AppPreferences of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<PreferencesScope>()!.preferences;
+
+  @override
+  bool updateShouldNotify(PreferencesScope oldWidget) =>
+      preferences != oldWidget.preferences;
 }

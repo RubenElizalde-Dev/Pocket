@@ -144,5 +144,6 @@ class PasswordRepository {
         notes: Value(entry.notes),
         createdAt: entry.createdAt,
         updatedAt: entry.updatedAt,
+        icon: Value(entry.icon),
       );
 }

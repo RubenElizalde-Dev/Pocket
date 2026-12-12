@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/database_scope.dart';
+import '../../core/storage/app_preferences.dart';
 import '../../core/theme/pocket_colors.dart';
+import 'online_icons.dart';
 import 'password_detail_sheet.dart';
 import 'password_entry.dart';
 import 'password_form_screen.dart';
@@ -39,6 +41,15 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
   void dispose() {
     _search.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleOnlineIcons(bool enabled) async {
+    if (enabled) {
+      await PreferencesScope.of(context).setOnlineIcons(false);
+      if (mounted) _toast('Búsqueda de íconos desactivada');
+    } else {
+      await askToEnableOnlineIcons(context);
+    }
   }
 
   void _openHealth() {
@@ -149,6 +160,20 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
                   icon: const Icon(Icons.health_and_safety_outlined),
                   onPressed: _openHealth,
                 ),
+              ValueListenableBuilder<bool>(
+                valueListenable: PreferencesScope.of(context).onlineIcons,
+                builder: (context, enabled, _) => PopupMenuButton<bool>(
+                  tooltip: 'Más opciones',
+                  onSelected: (_) => _toggleOnlineIcons(enabled),
+                  itemBuilder: (_) => [
+                    CheckedPopupMenuItem<bool>(
+                      value: true,
+                      checked: enabled,
+                      child: const Text('Buscar íconos en internet'),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
           floatingActionButton: hasAny
@@ -335,7 +360,7 @@ class _PasswordTile extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
           child: Row(
             children: [
-              EntryAvatar(title: entry.title),
+              EntryAvatar(title: entry.title, icon: entry.icon),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
