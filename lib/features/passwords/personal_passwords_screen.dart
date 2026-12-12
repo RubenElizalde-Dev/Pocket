@@ -103,7 +103,11 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
   }
 
   Future<void> _open(PasswordEntry entry) async {
-    final action = await showPasswordDetail(context, entry);
+    final action = await showPasswordDetail(
+      context,
+      entry,
+      _repo.watchHistory(entry.id),
+    );
     switch (action) {
       case PasswordDetailAction.edit:
         await _edit(entry);

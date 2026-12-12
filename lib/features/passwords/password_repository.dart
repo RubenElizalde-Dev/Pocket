@@ -34,12 +34,68 @@ class PasswordRepository {
     return select.watch();
   }
 
-  Future<void> save(PasswordEntry entry) =>
-      _db.into(_db.personalPasswords).insertOnConflictUpdate(_companion(entry));
+  Stream<List<PasswordChange>> watchHistory(String entryId) {
+    return (_db.select(_db.passwordHistory)
+          ..where((row) => row.entryId.equals(entryId))
+          ..orderBy([
+            (row) => OrderingTerm.desc(row.changedAt),
+            (row) => OrderingTerm.desc(row.id),
+          ]))
+        .watch();
+  }
 
-  Future<void> delete(String id) => (_db.delete(
-    _db.personalPasswords,
-  )..where((row) => row.id.equals(id))).go();
+  Future<void> save(PasswordEntry entry) => _db.transaction(() async {
+    final previous = await (_db.select(
+      _db.personalPasswords,
+    )..where((row) => row.id.equals(entry.id))).getSingleOrNull();
+    if (previous != null) {
+      final changedAt = DateTime.now();
+      if (previous.username != entry.username) {
+        await _recordChange(
+          entry.id,
+          PasswordField.username,
+          previous.username,
+          changedAt,
+        );
+      }
+      if (previous.password != entry.password) {
+        await _recordChange(
+          entry.id,
+          PasswordField.password,
+          previous.password,
+          changedAt,
+        );
+      }
+    }
+    await _db
+        .into(_db.personalPasswords)
+        .insertOnConflictUpdate(_companion(entry));
+  });
+
+  Future<void> delete(String id) => _db.transaction(() async {
+    await (_db.delete(
+      _db.passwordHistory,
+    )..where((row) => row.entryId.equals(id))).go();
+    await (_db.delete(
+      _db.personalPasswords,
+    )..where((row) => row.id.equals(id))).go();
+  });
+
+  Future<void> _recordChange(
+    String entryId,
+    PasswordField field,
+    String oldValue,
+    DateTime changedAt,
+  ) => _db
+      .into(_db.passwordHistory)
+      .insert(
+        PasswordHistoryCompanion.insert(
+          entryId: entryId,
+          field: field,
+          oldValue: oldValue,
+          changedAt: changedAt,
+        ),
+      );
 
   Future<void> migrateLegacy() async {
     final raw = await _store.read(_legacyKey);

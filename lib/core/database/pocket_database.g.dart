@@ -356,14 +356,378 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
   }
 }
 
+class $PasswordHistoryTable extends PasswordHistory
+    with TableInfo<$PasswordHistoryTable, PasswordChange> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PasswordHistoryTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  @override
+  late final GeneratedColumn<String> entryId = GeneratedColumn<String>(
+    'entry_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<PasswordField, String> field =
+      GeneratedColumn<String>(
+        'field',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<PasswordField>($PasswordHistoryTable.$converterfield);
+  static const VerificationMeta _oldValueMeta = const VerificationMeta(
+    'oldValue',
+  );
+  @override
+  late final GeneratedColumn<String> oldValue = GeneratedColumn<String>(
+    'old_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _changedAtMeta = const VerificationMeta(
+    'changedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> changedAt = GeneratedColumn<DateTime>(
+    'changed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    entryId,
+    field,
+    oldValue,
+    changedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'password_history';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PasswordChange> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entryIdMeta);
+    }
+    if (data.containsKey('old_value')) {
+      context.handle(
+        _oldValueMeta,
+        oldValue.isAcceptableOrUnknown(data['old_value']!, _oldValueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_oldValueMeta);
+    }
+    if (data.containsKey('changed_at')) {
+      context.handle(
+        _changedAtMeta,
+        changedAt.isAcceptableOrUnknown(data['changed_at']!, _changedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_changedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PasswordChange map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PasswordChange(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entry_id'],
+      )!,
+      field: $PasswordHistoryTable.$converterfield.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}field'],
+        )!,
+      ),
+      oldValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}old_value'],
+      )!,
+      changedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}changed_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PasswordHistoryTable createAlias(String alias) {
+    return $PasswordHistoryTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<PasswordField, String, String> $converterfield =
+      const EnumNameConverter<PasswordField>(PasswordField.values);
+}
+
+class PasswordChange extends DataClass implements Insertable<PasswordChange> {
+  final int id;
+  final String entryId;
+  final PasswordField field;
+  final String oldValue;
+  final DateTime changedAt;
+  const PasswordChange({
+    required this.id,
+    required this.entryId,
+    required this.field,
+    required this.oldValue,
+    required this.changedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['entry_id'] = Variable<String>(entryId);
+    {
+      map['field'] = Variable<String>(
+        $PasswordHistoryTable.$converterfield.toSql(field),
+      );
+    }
+    map['old_value'] = Variable<String>(oldValue);
+    map['changed_at'] = Variable<DateTime>(changedAt);
+    return map;
+  }
+
+  PasswordHistoryCompanion toCompanion(bool nullToAbsent) {
+    return PasswordHistoryCompanion(
+      id: Value(id),
+      entryId: Value(entryId),
+      field: Value(field),
+      oldValue: Value(oldValue),
+      changedAt: Value(changedAt),
+    );
+  }
+
+  factory PasswordChange.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PasswordChange(
+      id: serializer.fromJson<int>(json['id']),
+      entryId: serializer.fromJson<String>(json['entryId']),
+      field: $PasswordHistoryTable.$converterfield.fromJson(
+        serializer.fromJson<String>(json['field']),
+      ),
+      oldValue: serializer.fromJson<String>(json['oldValue']),
+      changedAt: serializer.fromJson<DateTime>(json['changedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'entryId': serializer.toJson<String>(entryId),
+      'field': serializer.toJson<String>(
+        $PasswordHistoryTable.$converterfield.toJson(field),
+      ),
+      'oldValue': serializer.toJson<String>(oldValue),
+      'changedAt': serializer.toJson<DateTime>(changedAt),
+    };
+  }
+
+  PasswordChange copyWith({
+    int? id,
+    String? entryId,
+    PasswordField? field,
+    String? oldValue,
+    DateTime? changedAt,
+  }) => PasswordChange(
+    id: id ?? this.id,
+    entryId: entryId ?? this.entryId,
+    field: field ?? this.field,
+    oldValue: oldValue ?? this.oldValue,
+    changedAt: changedAt ?? this.changedAt,
+  );
+  PasswordChange copyWithCompanion(PasswordHistoryCompanion data) {
+    return PasswordChange(
+      id: data.id.present ? data.id.value : this.id,
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      field: data.field.present ? data.field.value : this.field,
+      oldValue: data.oldValue.present ? data.oldValue.value : this.oldValue,
+      changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PasswordChange(')
+          ..write('id: $id, ')
+          ..write('entryId: $entryId, ')
+          ..write('field: $field, ')
+          ..write('oldValue: $oldValue, ')
+          ..write('changedAt: $changedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, entryId, field, oldValue, changedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PasswordChange &&
+          other.id == this.id &&
+          other.entryId == this.entryId &&
+          other.field == this.field &&
+          other.oldValue == this.oldValue &&
+          other.changedAt == this.changedAt);
+}
+
+class PasswordHistoryCompanion extends UpdateCompanion<PasswordChange> {
+  final Value<int> id;
+  final Value<String> entryId;
+  final Value<PasswordField> field;
+  final Value<String> oldValue;
+  final Value<DateTime> changedAt;
+  const PasswordHistoryCompanion({
+    this.id = const Value.absent(),
+    this.entryId = const Value.absent(),
+    this.field = const Value.absent(),
+    this.oldValue = const Value.absent(),
+    this.changedAt = const Value.absent(),
+  });
+  PasswordHistoryCompanion.insert({
+    this.id = const Value.absent(),
+    required String entryId,
+    required PasswordField field,
+    required String oldValue,
+    required DateTime changedAt,
+  }) : entryId = Value(entryId),
+       field = Value(field),
+       oldValue = Value(oldValue),
+       changedAt = Value(changedAt);
+  static Insertable<PasswordChange> custom({
+    Expression<int>? id,
+    Expression<String>? entryId,
+    Expression<String>? field,
+    Expression<String>? oldValue,
+    Expression<DateTime>? changedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (entryId != null) 'entry_id': entryId,
+      if (field != null) 'field': field,
+      if (oldValue != null) 'old_value': oldValue,
+      if (changedAt != null) 'changed_at': changedAt,
+    });
+  }
+
+  PasswordHistoryCompanion copyWith({
+    Value<int>? id,
+    Value<String>? entryId,
+    Value<PasswordField>? field,
+    Value<String>? oldValue,
+    Value<DateTime>? changedAt,
+  }) {
+    return PasswordHistoryCompanion(
+      id: id ?? this.id,
+      entryId: entryId ?? this.entryId,
+      field: field ?? this.field,
+      oldValue: oldValue ?? this.oldValue,
+      changedAt: changedAt ?? this.changedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (entryId.present) {
+      map['entry_id'] = Variable<String>(entryId.value);
+    }
+    if (field.present) {
+      map['field'] = Variable<String>(
+        $PasswordHistoryTable.$converterfield.toSql(field.value),
+      );
+    }
+    if (oldValue.present) {
+      map['old_value'] = Variable<String>(oldValue.value);
+    }
+    if (changedAt.present) {
+      map['changed_at'] = Variable<DateTime>(changedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PasswordHistoryCompanion(')
+          ..write('id: $id, ')
+          ..write('entryId: $entryId, ')
+          ..write('field: $field, ')
+          ..write('oldValue: $oldValue, ')
+          ..write('changedAt: $changedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$PocketDatabase extends GeneratedDatabase {
   _$PocketDatabase(QueryExecutor e) : super(e);
   $PocketDatabaseManager get managers => $PocketDatabaseManager(this);
   late final $PersonalPasswordsTable personalPasswords =
       $PersonalPasswordsTable(this);
+  late final $PasswordHistoryTable passwordHistory = $PasswordHistoryTable(
+    this,
+  );
   late final Index personalPasswordsTitle = Index(
     'personal_passwords_title',
     'CREATE INDEX personal_passwords_title ON personal_passwords (title)',
+  );
+  late final Index passwordHistoryEntry = Index(
+    'password_history_entry',
+    'CREATE INDEX password_history_entry ON password_history (entry_id, changed_at)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -371,7 +735,9 @@ abstract class _$PocketDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     personalPasswords,
+    passwordHistory,
     personalPasswordsTitle,
+    passwordHistoryEntry,
   ];
 }
 
@@ -654,10 +1020,222 @@ typedef $$PersonalPasswordsTableProcessedTableManager =
       PasswordEntry,
       PrefetchHooks Function()
     >;
+typedef $$PasswordHistoryTableCreateCompanionBuilder =
+    PasswordHistoryCompanion Function({
+      Value<int> id,
+      required String entryId,
+      required PasswordField field,
+      required String oldValue,
+      required DateTime changedAt,
+    });
+typedef $$PasswordHistoryTableUpdateCompanionBuilder =
+    PasswordHistoryCompanion Function({
+      Value<int> id,
+      Value<String> entryId,
+      Value<PasswordField> field,
+      Value<String> oldValue,
+      Value<DateTime> changedAt,
+    });
+
+class $$PasswordHistoryTableFilterComposer
+    extends Composer<_$PocketDatabase, $PasswordHistoryTable> {
+  $$PasswordHistoryTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<PasswordField, PasswordField, String>
+  get field => $composableBuilder(
+    column: $table.field,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get oldValue => $composableBuilder(
+    column: $table.oldValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PasswordHistoryTableOrderingComposer
+    extends Composer<_$PocketDatabase, $PasswordHistoryTable> {
+  $$PasswordHistoryTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get field => $composableBuilder(
+    column: $table.field,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get oldValue => $composableBuilder(
+    column: $table.oldValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PasswordHistoryTableAnnotationComposer
+    extends Composer<_$PocketDatabase, $PasswordHistoryTable> {
+  $$PasswordHistoryTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get entryId =>
+      $composableBuilder(column: $table.entryId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PasswordField, String> get field =>
+      $composableBuilder(column: $table.field, builder: (column) => column);
+
+  GeneratedColumn<String> get oldValue =>
+      $composableBuilder(column: $table.oldValue, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get changedAt =>
+      $composableBuilder(column: $table.changedAt, builder: (column) => column);
+}
+
+class $$PasswordHistoryTableTableManager
+    extends
+        RootTableManager<
+          _$PocketDatabase,
+          $PasswordHistoryTable,
+          PasswordChange,
+          $$PasswordHistoryTableFilterComposer,
+          $$PasswordHistoryTableOrderingComposer,
+          $$PasswordHistoryTableAnnotationComposer,
+          $$PasswordHistoryTableCreateCompanionBuilder,
+          $$PasswordHistoryTableUpdateCompanionBuilder,
+          (
+            PasswordChange,
+            BaseReferences<
+              _$PocketDatabase,
+              $PasswordHistoryTable,
+              PasswordChange
+            >,
+          ),
+          PasswordChange,
+          PrefetchHooks Function()
+        > {
+  $$PasswordHistoryTableTableManager(
+    _$PocketDatabase db,
+    $PasswordHistoryTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PasswordHistoryTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PasswordHistoryTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PasswordHistoryTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> entryId = const Value.absent(),
+                Value<PasswordField> field = const Value.absent(),
+                Value<String> oldValue = const Value.absent(),
+                Value<DateTime> changedAt = const Value.absent(),
+              }) => PasswordHistoryCompanion(
+                id: id,
+                entryId: entryId,
+                field: field,
+                oldValue: oldValue,
+                changedAt: changedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String entryId,
+                required PasswordField field,
+                required String oldValue,
+                required DateTime changedAt,
+              }) => PasswordHistoryCompanion.insert(
+                id: id,
+                entryId: entryId,
+                field: field,
+                oldValue: oldValue,
+                changedAt: changedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PasswordHistoryTable, PasswordChange>(table),
+                  BaseReferences<
+                    _$PocketDatabase,
+                    $PasswordHistoryTable,
+                    PasswordChange
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PasswordHistoryTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PocketDatabase,
+      $PasswordHistoryTable,
+      PasswordChange,
+      $$PasswordHistoryTableFilterComposer,
+      $$PasswordHistoryTableOrderingComposer,
+      $$PasswordHistoryTableAnnotationComposer,
+      $$PasswordHistoryTableCreateCompanionBuilder,
+      $$PasswordHistoryTableUpdateCompanionBuilder,
+      (
+        PasswordChange,
+        BaseReferences<_$PocketDatabase, $PasswordHistoryTable, PasswordChange>,
+      ),
+      PasswordChange,
+      PrefetchHooks Function()
+    >;
 
 class $PocketDatabaseManager {
   final _$PocketDatabase _db;
   $PocketDatabaseManager(this._db);
   $$PersonalPasswordsTableTableManager get personalPasswords =>
       $$PersonalPasswordsTableTableManager(_db, _db.personalPasswords);
+  $$PasswordHistoryTableTableManager get passwordHistory =>
+      $$PasswordHistoryTableTableManager(_db, _db.passwordHistory);
 }

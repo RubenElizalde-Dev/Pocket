@@ -9,6 +9,8 @@ import 'package:pocket/core/database/pocket_database.dart';
 import 'package:pocket/core/storage/app_preferences.dart';
 import 'package:pocket/core/widgets/pocket_logo.dart';
 import 'package:pocket/features/home/home_screen.dart';
+import 'package:pocket/features/passwords/password_entry.dart';
+import 'package:pocket/features/passwords/password_repository.dart';
 import 'package:pocket/features/passwords/personal_passwords_screen.dart';
 import 'package:pocket/features/privacy/privacy_intro_screen.dart';
 import 'package:pocket/features/splash/splash_screen.dart';
@@ -136,6 +138,34 @@ void main() {
     final stored = await _database.select(_database.personalPasswords).get();
     expect(stored.single.title, 'Netflix');
     expect(stored.single.password, 'S3cret!pass');
+  });
+
+  test('Editing username or password keeps a history', () async {
+    final repository = PasswordRepository(_database);
+    final original = PasswordEntry.create(
+      title: 'Gmail',
+      username: 'viejo@correo.com',
+      password: 'Primera1!',
+      website: '',
+      notes: '',
+    );
+    await repository.save(original);
+    expect(await repository.watchHistory(original.id).first, isEmpty);
+
+    await repository.save(original.copyWith(notes: 'Solo notas'));
+    expect(await repository.watchHistory(original.id).first, isEmpty);
+
+    await repository.save(
+      original.copyWith(username: 'nuevo@correo.com', password: 'Segunda2!'),
+    );
+    final history = await repository.watchHistory(original.id).first;
+    expect(history.map((c) => (c.field, c.oldValue)), [
+      (PasswordField.password, 'Primera1!'),
+      (PasswordField.username, 'viejo@correo.com'),
+    ]);
+
+    await repository.delete(original.id);
+    expect(await repository.watchHistory(original.id).first, isEmpty);
   });
 
   testWidgets('Theme follows the system by default', (tester) async {

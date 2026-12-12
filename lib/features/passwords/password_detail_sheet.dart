@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/database/pocket_database.dart';
 import '../../core/theme/pocket_colors.dart';
+import '../../core/utils/date_format.dart';
 import '../../core/utils/secure_clipboard.dart';
 import 'password_entry.dart';
 
@@ -9,13 +11,14 @@ enum PasswordDetailAction { edit, delete }
 Future<PasswordDetailAction?> showPasswordDetail(
   BuildContext context,
   PasswordEntry entry,
+  Stream<List<PasswordChange>> history,
 ) {
   return showModalBottomSheet<PasswordDetailAction>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: context.colors.background,
-    builder: (_) => _PasswordDetailSheet(entry: entry),
+    builder: (_) => _PasswordDetailSheet(entry: entry, history: history),
   );
 }
 
@@ -39,9 +42,10 @@ Future<void> copySecret(
 }
 
 class _PasswordDetailSheet extends StatefulWidget {
-  const _PasswordDetailSheet({required this.entry});
+  const _PasswordDetailSheet({required this.entry, required this.history});
 
   final PasswordEntry entry;
+  final Stream<List<PasswordChange>> history;
 
   @override
   State<_PasswordDetailSheet> createState() => _PasswordDetailSheetState();
@@ -140,6 +144,39 @@ class _PasswordDetailSheetState extends State<_PasswordDetailSheet> {
                 ),
               ],
             ),
+            StreamBuilder<List<PasswordChange>>(
+              stream: widget.history,
+              builder: (context, snapshot) {
+                final changes = snapshot.data ?? const <PasswordChange>[];
+                if (changes.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 28),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.history_rounded,
+                          size: 22,
+                          color: colors.accentAlt,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Historial de cambios',
+                          style: textTheme.titleMedium?.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    for (final change in changes)
+                      _HistoryTile(key: ValueKey(change.id), change: change),
+                  ],
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -204,6 +241,110 @@ class _DetailField extends StatelessWidget {
               tooltip: 'Copiar',
               icon: Icon(Icons.copy_rounded, color: colors.accent),
               onPressed: onCopy,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryTile extends StatefulWidget {
+  const _HistoryTile({super.key, required this.change});
+
+  final PasswordChange change;
+
+  @override
+  State<_HistoryTile> createState() => _HistoryTileState();
+}
+
+class _HistoryTileState extends State<_HistoryTile> {
+  bool _visible = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    final change = widget.change;
+    final isPassword = change.field == PasswordField.password;
+    final isEmpty = change.oldValue.isEmpty;
+    final shown = isEmpty
+        ? 'Sin usuario'
+        : isPassword && !_visible
+        ? '••••••••••••'
+        : change.oldValue;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: isPassword ? colors.tile : colors.tileAlt,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isPassword ? Icons.key_rounded : Icons.person_outline_rounded,
+              size: 20,
+              color: isPassword ? colors.accent : colors.accentAlt,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isPassword ? 'Contraseña anterior' : 'Usuario anterior',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                SelectableText(
+                  shown,
+                  style: textTheme.bodyLarge?.copyWith(
+                    color: isEmpty ? colors.textSecondary : colors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                    fontStyle: isEmpty ? FontStyle.italic : null,
+                    letterSpacing: isPassword && _visible ? 1.2 : null,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Cambiado el ${formatDateTime(change.changedAt)}',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (isPassword)
+            IconButton(
+              tooltip: _visible ? 'Ocultar' : 'Mostrar',
+              icon: Icon(
+                _visible
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+              ),
+              onPressed: () => setState(() => _visible = !_visible),
+            ),
+          if (!isEmpty)
+            IconButton(
+              tooltip: 'Copiar',
+              icon: Icon(Icons.copy_rounded, color: colors.accent),
+              onPressed: () => copySecret(
+                context,
+                isPassword ? 'Contraseña anterior' : 'Usuario anterior',
+                change.oldValue,
+              ),
             ),
         ],
       ),

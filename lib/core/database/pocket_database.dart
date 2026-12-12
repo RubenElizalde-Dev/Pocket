@@ -26,7 +26,19 @@ class PersonalPasswords extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [PersonalPasswords])
+enum PasswordField { username, password }
+
+@DataClassName('PasswordChange')
+@TableIndex(name: 'password_history_entry', columns: {#entryId, #changedAt})
+class PasswordHistory extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get entryId => text()();
+  TextColumn get field => textEnum<PasswordField>()();
+  TextColumn get oldValue => text()();
+  DateTimeColumn get changedAt => dateTime()();
+}
+
+@DriftDatabase(tables: [PersonalPasswords, PasswordHistory])
 class PocketDatabase extends _$PocketDatabase {
   PocketDatabase(super.e);
 
@@ -54,5 +66,16 @@ class PocketDatabase extends _$PocketDatabase {
   static const fileName = 'pocket.db';
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(passwordHistory);
+        await m.createIndex(passwordHistoryEntry);
+      }
+    },
+  );
 }
