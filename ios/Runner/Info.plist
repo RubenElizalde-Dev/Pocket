@@ -6,6 +6,8 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Pocket usa Face ID para proteger tus contraseñas.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Pocket</string>
 	<key>CFBundleExecutable</key>

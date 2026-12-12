@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/security/app_lock.dart';
 import '../../core/storage/app_preferences.dart';
 import '../../core/theme/pocket_colors.dart';
 import '../home/home_screen.dart';
@@ -13,6 +14,7 @@ class PrivacyIntroScreen extends StatelessWidget {
   Future<void> _accept(BuildContext context) async {
     await preferences.markPrivacyIntroSeen();
     if (!context.mounted) return;
+    AppLockScope.maybeOf(context)?.arm();
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 400),
@@ -140,8 +142,17 @@ class _PrivacyContent extends StatelessWidget {
               'copie los archivos, no podrá leerlos.',
         ),
         const _PrivacyPoint(
+          icon: Icons.fingerprint_rounded,
+          title: 'Protegido con tu huella',
+          body:
+              'Por seguridad, al tocar "¡Entendido!" y cada vez que abras '
+              'Pocket te pediremos tu huella, tu rostro o el bloqueo de tu '
+              'celular.',
+        ),
+        const _PrivacyPoint(
           icon: Icons.cloud_off_outlined,
           title: 'Sin servidores ni nube',
+          useAltColor: true,
           body:
               'No hay cuentas, ni sincronización, ni envío de datos a ningún '
               'lado.',
@@ -149,7 +160,6 @@ class _PrivacyContent extends StatelessWidget {
         const _PrivacyPoint(
           icon: Icons.wifi_off_outlined,
           title: 'Compruébalo tú mismo',
-          useAltColor: true,
           body:
               'Apaga el Wi-Fi y los datos móviles: Pocket seguirá funcionando '
               'exactamente igual.',

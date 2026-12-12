@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/security/app_lock.dart';
 import '../../core/storage/app_preferences.dart';
 import '../../core/theme/pocket_colors.dart';
 import '../../core/widgets/pocket_logo.dart';
@@ -61,6 +62,7 @@ class _SplashScreenState extends State<SplashScreen>
   void _continue() {
     if (!mounted) return;
     final preferences = widget.preferences;
+    if (preferences.privacyIntroSeen) AppLockScope.maybeOf(context)?.arm();
     final Widget next = preferences.privacyIntroSeen
         ? const HomeScreen()
         : PrivacyIntroScreen(preferences: preferences);

@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/database/database_scope.dart';
 import 'core/database/pocket_database.dart';
-
+import 'core/security/app_lock.dart';
+import 'core/security/app_lock_controller.dart';
+import 'core/security/authenticator.dart';
 import 'core/storage/app_preferences.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
@@ -26,10 +28,12 @@ class PocketApp extends StatefulWidget {
     super.key,
     required this.preferences,
     required this.database,
+    this.authenticator,
   });
 
   final AppPreferences preferences;
   final PocketDatabase database;
+  final Authenticator? authenticator;
 
   @override
   State<PocketApp> createState() => _PocketAppState();
@@ -39,28 +43,37 @@ class _PocketAppState extends State<PocketApp> {
   late final ThemeController _themeController = ThemeController(
     widget.preferences,
   );
+  late final AppLockController _lockController = AppLockController(
+    authenticator: widget.authenticator,
+  );
 
   @override
   void dispose() {
     _themeController.dispose();
+    _lockController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return DatabaseScope(
-      database: widget.database,
-      child: ThemeScope(
-        controller: _themeController,
-        child: ValueListenableBuilder<ThemeMode>(
-          valueListenable: _themeController,
-          builder: (context, themeMode, _) => MaterialApp(
-            title: 'Pocket',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.light(),
-            darkTheme: AppTheme.dark(),
-            themeMode: themeMode,
-            home: SplashScreen(preferences: widget.preferences),
+    return AppLockScope(
+      controller: _lockController,
+      child: DatabaseScope(
+        database: widget.database,
+        child: ThemeScope(
+          controller: _themeController,
+          child: ValueListenableBuilder<ThemeMode>(
+            valueListenable: _themeController,
+            builder: (context, themeMode, _) => MaterialApp(
+              title: 'Pocket',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.light(),
+              darkTheme: AppTheme.dark(),
+              themeMode: themeMode,
+              builder: (context, child) =>
+                  AppLockGate(controller: _lockController, child: child!),
+              home: SplashScreen(preferences: widget.preferences),
+            ),
           ),
         ),
       ),

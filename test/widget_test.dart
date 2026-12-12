@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:pocket/core/database/pocket_database.dart';
+import 'package:pocket/core/security/app_lock.dart';
+import 'package:pocket/core/security/authenticator.dart';
 import 'package:pocket/core/storage/app_preferences.dart';
 import 'package:pocket/core/widgets/pocket_logo.dart';
 import 'package:pocket/features/home/home_screen.dart';
@@ -24,8 +26,29 @@ Future<AppPreferences> _preferences(Map<String, Object> values) async {
 
 late PocketDatabase _database;
 
-Widget _app(AppPreferences preferences) =>
-    PocketApp(preferences: preferences, database: _database);
+class _FakeAuthenticator implements Authenticator {
+  _FakeAuthenticator({this.available = false});
+
+  final bool available;
+  final results = <AuthResult>[];
+  int calls = 0;
+
+  @override
+  Future<bool> isAvailable() async => available;
+
+  @override
+  Future<AuthResult> authenticate() async {
+    calls++;
+    return results.isEmpty ? AuthResult.failed : results.removeAt(0);
+  }
+}
+
+Widget _app(AppPreferences preferences, {Authenticator? authenticator}) =>
+    PocketApp(
+      preferences: preferences,
+      database: _database,
+      authenticator: authenticator ?? _FakeAuthenticator(),
+    );
 
 Future<void> _finishSplash(WidgetTester tester) async {
   await tester.pump(SplashScreen.displayDuration);
@@ -166,6 +189,68 @@ void main() {
 
     await repository.delete(original.id);
     expect(await repository.watchHistory(original.id).first, isEmpty);
+  });
+
+  testWidgets('App locks after splash and unlocks with the device', (
+    tester,
+  ) async {
+    final auth = _FakeAuthenticator(available: true)
+      ..results.addAll([AuthResult.failed, AuthResult.success]);
+    final preferences = await _preferences({'privacy_intro_seen': true});
+    await tester.pumpWidget(_app(preferences, authenticator: auth));
+    await _finishSplash(tester);
+
+    expect(find.byType(LockScreen), findsOneWidget);
+    expect(
+      find.text('No se pudo verificar. Intenta de nuevo.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Desbloquear'));
+    await tester.pumpAndSettle();
+
+    expect(auth.calls, 2);
+    expect(find.byType(LockScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump();
+    expect(find.byType(LockScreen), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('First launch shows privacy intro before asking to unlock', (
+    tester,
+  ) async {
+    final auth = _FakeAuthenticator(available: true)
+      ..results.add(AuthResult.success);
+    await tester.pumpWidget(_app(await _preferences({}), authenticator: auth));
+    await _finishSplash(tester);
+
+    expect(find.byType(PrivacyIntroScreen), findsOneWidget);
+    expect(find.byType(LockScreen), findsNothing);
+    expect(auth.calls, 0);
+
+    await tester.tap(find.text('¡Entendido!'));
+    await tester.pumpAndSettle();
+
+    expect(auth.calls, 1);
+    expect(find.byType(LockScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('App does not lock when the phone has no screen lock', (
+    tester,
+  ) async {
+    final preferences = await _preferences({'privacy_intro_seen': true});
+    await tester.pumpWidget(_app(preferences));
+    await _finishSplash(tester);
+
+    expect(find.byType(LockScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('Theme follows the system by default', (tester) async {
