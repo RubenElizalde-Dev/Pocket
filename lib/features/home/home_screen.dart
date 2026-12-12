@@ -1,22 +1,378 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/pocket_colors.dart';
 import '../../core/theme/theme_mode_button.dart';
+import '../../core/widgets/pocket_logo.dart';
+import '../passwords/personal_passwords_screen.dart';
+import 'home_feature.dart';
+import 'home_messages.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  static final features = [
+    HomeFeature(
+      icon: Icons.key_rounded,
+      title: 'Contraseñas personales',
+      description: 'Tus cuentas, guardadas solo en tu celular.',
+      builder: (_) => const PersonalPasswordsScreen(),
+    ),
+  ];
+
+  static String greetingFor(DateTime time) {
+    final hour = time.hour;
+    if (hour >= 5 && hour < 12) return '¡Buenos días!';
+    if (hour >= 12 && hour < 19) return '¡Buenas tardes!';
+    return '¡Buenas noches!';
+  }
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String _message = HomeMessages.pick();
+
+  Future<void> _openFeature(HomeFeature feature) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: feature.builder));
+    if (!mounted) return;
+    setState(() => _message = HomeMessages.pick());
+  }
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pocket'),
+        titleSpacing: 20,
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 10,
+          children: [PocketLogo(size: 30), Text('Pocket')],
+        ),
         actions: const [ThemeModeButton()],
       ),
-      body: Center(
-        child: Text(
-          'Inicio',
-          style: TextStyle(color: context.colors.textSecondary),
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            sliver: SliverToBoxAdapter(child: _HomeHero(message: _message)),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+            sliver: SliverToBoxAdapter(
+              child: Text(
+                'Tus herramientas',
+                style: textTheme.titleLarge?.copyWith(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            sliver: SliverToBoxAdapter(
+              child: _FeatureGrid(onOpen: _openFeature),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeHero extends StatelessWidget {
+  const _HomeHero({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.hero,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -36,
+            top: -44,
+            child: _Circle(
+              size: 150,
+              color: isDark
+                  ? AppColors.orange
+                  : AppColors.sun.withValues(alpha: 0.6),
+            ),
+          ),
+          Positioned(
+            right: 64,
+            bottom: -56,
+            child: _Circle(size: 104, color: AppColors.sky),
+          ),
+          Positioned(
+            left: -24,
+            bottom: -34,
+            child: _Circle(
+              size: 76,
+              color: isDark
+                  ? AppColors.sun
+                  : Colors.white.withValues(alpha: 0.18),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 22, 18, 22),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        HomeScreen.greetingFor(DateTime.now()),
+                        style: textTheme.headlineSmall?.copyWith(
+                          color: colors.onHero,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        message,
+                        style: textTheme.bodyLarge?.copyWith(
+                          color: colors.onHero.withValues(alpha: 0.85),
+                          fontWeight: FontWeight.w600,
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const _Pill(
+                        icon: Icons.wifi_off_rounded,
+                        label: '100% en tu celular',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  width: 104,
+                  height: 104,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: AppColors.cream,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const PocketLogo(size: 78),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          Icon(icon, size: 16, color: AppColors.orangeDeep),
+          Flexible(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Circle extends StatelessWidget {
+  const _Circle({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+  }
+}
+
+class _FeatureGrid extends StatelessWidget {
+  const _FeatureGrid({required this.onOpen});
+
+  final ValueChanged<HomeFeature> onOpen;
+
+  static const _spacing = 14.0;
+  static const _minCardWidth = 150.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minWidth = _minCardWidth * textScale;
+        final columns =
+            ((constraints.maxWidth + _spacing) / (minWidth + _spacing))
+                .floor()
+                .clamp(1, 4);
+        final features = HomeScreen.features;
+        final rows = <List<HomeFeature>>[
+          for (var i = 0; i < features.length; i += columns)
+            features.sublist(i, (i + columns).clamp(0, features.length)),
+        ];
+
+        return Column(
+          children: [
+            for (final row in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: _spacing),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: _spacing,
+                    children: [
+                      for (var i = 0; i < columns; i++)
+                        Expanded(
+                          child: i < row.length
+                              ? _FeatureCard(
+                                  feature: row[i],
+                                  onTap: () => onOpen(row[i]),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _FeatureCard extends StatelessWidget {
+  const _FeatureCard({required this.feature, required this.onTap});
+
+  final HomeFeature feature;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    final tileColor = feature.useAltColor ? colors.tileAlt : colors.tile;
+    final accent = feature.useAltColor ? colors.accentAlt : colors.accent;
+    final solid = feature.useAltColor ? AppColors.sky : AppColors.orange;
+
+    return Material(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Stack(
+          children: [
+            Positioned(
+              top: -30,
+              right: -30,
+              child: _Circle(size: 100, color: tileColor),
+            ),
+            Container(
+              constraints: const BoxConstraints(minHeight: 176),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      color: solid,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Icon(feature.icon, color: Colors.white, size: 30),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          feature.title,
+                          style: textTheme.titleMedium?.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          feature.description,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textSecondary,
+                            height: 1.35,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: tileColor,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 18,
+                              color: accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

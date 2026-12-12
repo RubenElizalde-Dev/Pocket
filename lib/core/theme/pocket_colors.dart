@@ -16,6 +16,8 @@ class PocketColors extends ThemeExtension<PocketColors> {
     required this.accentAlt,
     required this.button,
     required this.onButton,
+    required this.hero,
+    required this.onHero,
     required this.systemOverlay,
   });
 
@@ -30,20 +32,24 @@ class PocketColors extends ThemeExtension<PocketColors> {
     accentAlt: AppColors.skyDeep,
     button: AppColors.orange,
     onButton: Color(0xFF1D2A3A),
+    hero: AppColors.orange,
+    onHero: AppColors.ink,
     systemOverlay: SystemUiOverlayStyle.dark,
   );
 
   static const dark = PocketColors(
     background: AppColors.ink,
     surface: Color(0xFF1A2B3D),
-    tile: Color(0xFF4A3020),
-    tileAlt: Color(0xFF183C5C),
+    tile: Color(0xFF26405A),
+    tileAlt: Color(0xFF1F4A6E),
     textPrimary: Color(0xFFF4F7FB),
     textSecondary: Color(0xFFA9B6C6),
     accent: AppColors.orangeLight,
     accentAlt: Color(0xFF6CBEFF),
     button: AppColors.orange,
     onButton: AppColors.ink,
+    hero: Color(0xFF213650),
+    onHero: Color(0xFFF4F7FB),
     systemOverlay: SystemUiOverlayStyle.light,
   );
 
@@ -57,6 +63,8 @@ class PocketColors extends ThemeExtension<PocketColors> {
   final Color accentAlt;
   final Color button;
   final Color onButton;
+  final Color hero;
+  final Color onHero;
   final SystemUiOverlayStyle systemOverlay;
 
   @override
@@ -71,6 +79,8 @@ class PocketColors extends ThemeExtension<PocketColors> {
     Color? accentAlt,
     Color? button,
     Color? onButton,
+    Color? hero,
+    Color? onHero,
     SystemUiOverlayStyle? systemOverlay,
   }) {
     return PocketColors(
@@ -84,6 +94,8 @@ class PocketColors extends ThemeExtension<PocketColors> {
       accentAlt: accentAlt ?? this.accentAlt,
       button: button ?? this.button,
       onButton: onButton ?? this.onButton,
+      hero: hero ?? this.hero,
+      onHero: onHero ?? this.onHero,
       systemOverlay: systemOverlay ?? this.systemOverlay,
     );
   }
@@ -102,6 +114,8 @@ class PocketColors extends ThemeExtension<PocketColors> {
       accentAlt: Color.lerp(accentAlt, other.accentAlt, t)!,
       button: Color.lerp(button, other.button, t)!,
       onButton: Color.lerp(onButton, other.onButton, t)!,
+      hero: Color.lerp(hero, other.hero, t)!,
+      onHero: Color.lerp(onHero, other.onHero, t)!,
       systemOverlay: t < 0.5 ? systemOverlay : other.systemOverlay,
     );
   }

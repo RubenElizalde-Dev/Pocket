@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket/core/storage/app_preferences.dart';
 import 'package:pocket/core/widgets/pocket_logo.dart';
 import 'package:pocket/features/home/home_screen.dart';
+import 'package:pocket/features/passwords/personal_passwords_screen.dart';
 import 'package:pocket/features/privacy/privacy_intro_screen.dart';
 import 'package:pocket/features/splash/splash_screen.dart';
 import 'package:pocket/main.dart';
@@ -53,6 +54,26 @@ void main() {
     await _finishSplash(tester);
 
     expect(find.byType(PrivacyIntroScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('Home lists personal passwords and opens it', (tester) async {
+    final preferences = await _preferences({'privacy_intro_seen': true});
+    await tester.pumpWidget(PocketApp(preferences: preferences));
+    await _finishSplash(tester);
+
+    expect(HomeScreen.features, hasLength(1));
+    expect(find.text('Contraseñas personales'), findsOneWidget);
+
+    await tester.tap(find.text('Contraseñas personales'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PersonalPasswordsScreen), findsOneWidget);
+    expect(find.text('Aún no tienes contraseñas'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
