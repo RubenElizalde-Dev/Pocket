@@ -102,18 +102,20 @@ class TransferService {
         final changed = await _db.customUpdate(
           'INSERT INTO main.personal_passwords '
           '(id, title, username, password, website, notes, created_at, '
-          'updated_at, icon, category, favorite, copy_count, last_used_at) '
+          'updated_at, icon, category, favorite, copy_count, last_used_at, '
+          'vault) '
           'SELECT id, title, username, password, website, notes, created_at, '
           'updated_at, ${column('icon', 'NULL')}, '
           '${column('category', 'NULL')}, ${column('favorite', '0')}, '
-          '${column('copy_count', '0')}, ${column('last_used_at', 'NULL')} '
+          '${column('copy_count', '0')}, ${column('last_used_at', 'NULL')}, '
+          "${column('vault', "'personal'")} "
           'FROM transfer.personal_passwords WHERE true '
           'ON CONFLICT(id) DO UPDATE SET '
           'title = excluded.title, username = excluded.username, '
           'password = excluded.password, website = excluded.website, '
           'notes = excluded.notes, updated_at = excluded.updated_at, '
           'icon = excluded.icon, category = excluded.category, '
-          'deleted_at = NULL '
+          'vault = excluded.vault, deleted_at = NULL '
           'WHERE excluded.updated_at > main.personal_passwords.updated_at',
           updates: {_db.personalPasswords},
           updateKind: UpdateKind.update,

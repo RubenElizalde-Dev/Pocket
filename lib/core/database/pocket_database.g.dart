@@ -165,6 +165,16 @@ class $PersonalPasswordsTable extends PersonalPasswords
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<PasswordVault, String> vault =
+      GeneratedColumn<String>(
+        'vault',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(PasswordVault.personal.name),
+      ).withConverter<PasswordVault>($PersonalPasswordsTable.$convertervault);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     title,
@@ -180,6 +190,7 @@ class $PersonalPasswordsTable extends PersonalPasswords
     copyCount,
     lastUsedAt,
     deletedAt,
+    vault,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -348,6 +359,12 @@ class $PersonalPasswordsTable extends PersonalPasswords
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
       ),
+      vault: $PersonalPasswordsTable.$convertervault.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}vault'],
+        )!,
+      ),
     );
   }
 
@@ -362,6 +379,8 @@ class $PersonalPasswordsTable extends PersonalPasswords
   );
   static JsonTypeConverter2<PasswordCategory?, String?, String?>
   $convertercategoryn = JsonTypeConverter2.asNullable($convertercategory);
+  static JsonTypeConverter2<PasswordVault, String, String> $convertervault =
+      const EnumNameConverter<PasswordVault>(PasswordVault.values);
 }
 
 class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
@@ -379,6 +398,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
   final Value<int> copyCount;
   final Value<DateTime?> lastUsedAt;
   final Value<DateTime?> deletedAt;
+  final Value<PasswordVault> vault;
   final Value<int> rowid;
   const PersonalPasswordsCompanion({
     this.id = const Value.absent(),
@@ -395,6 +415,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     this.copyCount = const Value.absent(),
     this.lastUsedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.vault = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PersonalPasswordsCompanion.insert({
@@ -412,6 +433,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     this.copyCount = const Value.absent(),
     this.lastUsedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.vault = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -433,6 +455,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     Expression<int>? copyCount,
     Expression<DateTime>? lastUsedAt,
     Expression<DateTime>? deletedAt,
+    Expression<String>? vault,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -450,6 +473,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
       if (copyCount != null) 'copy_count': copyCount,
       if (lastUsedAt != null) 'last_used_at': lastUsedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
+      if (vault != null) 'vault': vault,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -469,6 +493,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     Value<int>? copyCount,
     Value<DateTime?>? lastUsedAt,
     Value<DateTime?>? deletedAt,
+    Value<PasswordVault>? vault,
     Value<int>? rowid,
   }) {
     return PersonalPasswordsCompanion(
@@ -486,6 +511,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
       copyCount: copyCount ?? this.copyCount,
       lastUsedAt: lastUsedAt ?? this.lastUsedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      vault: vault ?? this.vault,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -537,6 +563,11 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
+    if (vault.present) {
+      map['vault'] = Variable<String>(
+        $PersonalPasswordsTable.$convertervault.toSql(vault.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -560,6 +591,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
           ..write('copyCount: $copyCount, ')
           ..write('lastUsedAt: $lastUsedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('vault: $vault, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -967,6 +999,7 @@ typedef $$PersonalPasswordsTableCreateCompanionBuilder =
       Value<int> copyCount,
       Value<DateTime?> lastUsedAt,
       Value<DateTime?> deletedAt,
+      Value<PasswordVault> vault,
       Value<int> rowid,
     });
 typedef $$PersonalPasswordsTableUpdateCompanionBuilder =
@@ -985,6 +1018,7 @@ typedef $$PersonalPasswordsTableUpdateCompanionBuilder =
       Value<int> copyCount,
       Value<DateTime?> lastUsedAt,
       Value<DateTime?> deletedAt,
+      Value<PasswordVault> vault,
       Value<int> rowid,
     });
 
@@ -1067,6 +1101,12 @@ class $$PersonalPasswordsTableFilterComposer
     column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<PasswordVault, PasswordVault, String>
+  get vault => $composableBuilder(
+    column: $table.vault,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
 }
 
 class $$PersonalPasswordsTableOrderingComposer
@@ -1147,6 +1187,11 @@ class $$PersonalPasswordsTableOrderingComposer
     column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get vault => $composableBuilder(
+    column: $table.vault,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PersonalPasswordsTableAnnotationComposer
@@ -1201,6 +1246,9 @@ class $$PersonalPasswordsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PasswordVault, String> get vault =>
+      $composableBuilder(column: $table.vault, builder: (column) => column);
 }
 
 class $$PersonalPasswordsTableTableManager
@@ -1257,6 +1305,7 @@ class $$PersonalPasswordsTableTableManager
                 Value<int> copyCount = const Value.absent(),
                 Value<DateTime?> lastUsedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<PasswordVault> vault = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PersonalPasswordsCompanion(
                 id: id,
@@ -1273,6 +1322,7 @@ class $$PersonalPasswordsTableTableManager
                 copyCount: copyCount,
                 lastUsedAt: lastUsedAt,
                 deletedAt: deletedAt,
+                vault: vault,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1291,6 +1341,7 @@ class $$PersonalPasswordsTableTableManager
                 Value<int> copyCount = const Value.absent(),
                 Value<DateTime?> lastUsedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<PasswordVault> vault = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PersonalPasswordsCompanion.insert(
                 id: id,
@@ -1307,6 +1358,7 @@ class $$PersonalPasswordsTableTableManager
                 copyCount: copyCount,
                 lastUsedAt: lastUsedAt,
                 deletedAt: deletedAt,
+                vault: vault,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

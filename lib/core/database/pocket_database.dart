@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../features/passwords/password_category.dart';
 import '../../features/passwords/password_entry.dart';
+import '../../features/passwords/password_vault.dart';
 import '../storage/secure_store.dart';
 
 part 'pocket_database.g.dart';
@@ -28,6 +29,9 @@ class PersonalPasswords extends Table {
   IntColumn get copyCount => integer().withDefault(const Constant(0))();
   DateTimeColumn get lastUsedAt => dateTime().nullable()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
+  TextColumn get vault => textEnum<PasswordVault>().withDefault(
+    Constant(PasswordVault.personal.name),
+  )();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -73,7 +77,7 @@ class PocketDatabase extends _$PocketDatabase {
   static const fileName = 'pocket.db';
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -94,6 +98,9 @@ class PocketDatabase extends _$PocketDatabase {
       }
       if (from < 5) {
         await m.addColumn(personalPasswords, personalPasswords.deletedAt);
+      }
+      if (from < 6) {
+        await m.addColumn(personalPasswords, personalPasswords.vault);
       }
     },
   );

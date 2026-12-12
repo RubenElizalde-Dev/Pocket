@@ -4,7 +4,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/pocket_colors.dart';
 import '../../core/theme/theme_mode_button.dart';
 import '../../core/widgets/pocket_logo.dart';
-import '../passwords/personal_passwords_screen.dart';
+import '../passwords/password_vault.dart';
+import '../passwords/passwords_screen.dart';
 import '../transfer/transfer_screen.dart';
 import 'home_feature.dart';
 import 'home_messages.dart';
@@ -13,12 +14,13 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   static final features = [
-    HomeFeature(
-      icon: Icons.key_rounded,
-      title: 'Contraseñas personales',
-      description: 'Tus cuentas, cifradas solo en tu celular.',
-      builder: (_) => const PersonalPasswordsScreen(),
-    ),
+    for (final vault in PasswordVault.values)
+      HomeFeature(
+        icon: vault.icon,
+        title: vault.title,
+        description: vault.description,
+        builder: (_) => PasswordsScreen(vault: vault),
+      ),
   ];
 
   static String greetingFor(DateTime time) {

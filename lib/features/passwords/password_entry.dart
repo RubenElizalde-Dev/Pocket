@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../../core/utils/random_hex.dart';
 import 'password_category.dart';
+import 'password_vault.dart';
 
 class PasswordEntry {
   const PasswordEntry({
@@ -19,6 +20,7 @@ class PasswordEntry {
     this.copyCount = 0,
     this.lastUsedAt,
     this.deletedAt,
+    this.vault = PasswordVault.personal,
   });
 
   factory PasswordEntry.create({
@@ -72,6 +74,7 @@ class PasswordEntry {
   final int copyCount;
   final DateTime? lastUsedAt;
   final DateTime? deletedAt;
+  final PasswordVault vault;
 
   PasswordEntry copyWith({
     String? title,
@@ -99,6 +102,7 @@ class PasswordEntry {
       copyCount: copyCount,
       lastUsedAt: lastUsedAt,
       deletedAt: deletedAt,
+      vault: vault,
     );
   }
 }

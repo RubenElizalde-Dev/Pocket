@@ -12,17 +12,19 @@ import 'password_form_screen.dart';
 import 'password_health.dart';
 import 'password_health_screen.dart';
 import 'password_repository.dart';
+import 'password_vault.dart';
 import 'trash_screen.dart';
 
-class PersonalPasswordsScreen extends StatefulWidget {
-  const PersonalPasswordsScreen({super.key});
+class PasswordsScreen extends StatefulWidget {
+  const PasswordsScreen({super.key, this.vault = PasswordVault.personal});
+
+  final PasswordVault vault;
 
   @override
-  State<PersonalPasswordsScreen> createState() =>
-      _PersonalPasswordsScreenState();
+  State<PasswordsScreen> createState() => _PasswordsScreenState();
 }
 
-class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
+class _PasswordsScreenState extends State<PasswordsScreen> {
   final _search = TextEditingController();
   PasswordRepository? _repository;
   Stream<List<PasswordEntry>>? _stream;
@@ -39,7 +41,10 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_repository == null) {
-      _repository = PasswordRepository(DatabaseScope.of(context));
+      _repository = PasswordRepository(
+        DatabaseScope.of(context),
+        vault: widget.vault,
+      );
       final saved = PreferencesScope.of(context).passwordSort;
       _sort = PasswordSort.values.firstWhere(
         (s) => s.name == saved,
@@ -195,7 +200,19 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Contraseñas'),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Contraseñas'),
+                Text(
+                  widget.vault.shortTitle,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: context.colors.accent,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
             actions: [
               if (hasAny)
                 IconButton(
@@ -263,7 +280,7 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
               : entries == null
               ? const Center(child: CircularProgressIndicator())
               : !hasAny
-              ? _EmptyState(onAdd: _add)
+              ? _EmptyState(vault: widget.vault, onAdd: _add)
               : Column(
                   children: [
                     StreamBuilder<PasswordHealthReport>(
@@ -568,8 +585,9 @@ class _PasswordTile extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onAdd});
+  const _EmptyState({required this.vault, required this.onAdd});
 
+  final PasswordVault vault;
   final VoidCallback onAdd;
 
   @override
@@ -590,7 +608,7 @@ class _EmptyState extends StatelessWidget {
                 color: colors.tile,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.key_rounded, size: 42, color: colors.accent),
+              child: Icon(vault.icon, size: 42, color: colors.accent),
             ),
             const SizedBox(height: 24),
             Text(
@@ -603,8 +621,7 @@ class _EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Guarda aquí las contraseñas de tus cuentas personales. '
-              'Se quedan cifradas solo en tu celular.',
+              vault.emptyText,
               textAlign: TextAlign.center,
               style: textTheme.bodyMedium?.copyWith(
                 color: colors.textSecondary,

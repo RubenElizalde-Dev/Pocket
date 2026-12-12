@@ -20,8 +20,9 @@ import 'package:pocket/features/passwords/password_entry.dart';
 import 'package:pocket/features/passwords/password_generator.dart';
 import 'package:pocket/features/passwords/password_health.dart';
 import 'package:pocket/features/passwords/password_strength.dart';
+import 'package:pocket/features/passwords/password_vault.dart';
 import 'package:pocket/features/passwords/password_repository.dart';
-import 'package:pocket/features/passwords/personal_passwords_screen.dart';
+import 'package:pocket/features/passwords/passwords_screen.dart';
 import 'package:pocket/features/privacy/privacy_intro_screen.dart';
 import 'package:pocket/features/splash/splash_screen.dart';
 import 'package:pocket/features/transfer/transfer_service.dart';
@@ -117,13 +118,14 @@ void main() {
     await tester.pumpWidget(_app(preferences));
     await _finishSplash(tester);
 
-    expect(HomeScreen.features, hasLength(1));
+    expect(HomeScreen.features, hasLength(2));
     expect(find.text('Contraseñas personales'), findsOneWidget);
+    expect(find.text('Contraseñas de trabajo'), findsOneWidget);
 
     await tester.tap(find.text('Contraseñas personales'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(PersonalPasswordsScreen), findsOneWidget);
+    expect(find.byType(PasswordsScreen), findsOneWidget);
     expect(find.text('Aún no tienes contraseñas'), findsOneWidget);
 
     await tester.pageBack();
@@ -311,6 +313,14 @@ void main() {
     );
     await from.save(borrada);
     await from.moveToTrash(borrada.id);
+    final vpn = PasswordEntry.create(
+      title: 'VPN',
+      username: 'empleado',
+      password: 'Vpn-Trabajo7!',
+      website: '',
+      notes: '',
+    );
+    await PasswordRepository(source, vault: PasswordVault.work).save(vpn);
 
     final file = await TransferService(source)
         .export(Directory('${temp.path}/out'), 'clave-segura');
@@ -332,7 +342,13 @@ void main() {
     );
 
     final result = await TransferService(target).import(file, 'clave-segura');
-    expect(result.added, 1);
+    expect(result.added, 2);
+    final work = await PasswordRepository(
+      target,
+      vault: PasswordVault.work,
+    ).watch().first;
+    expect(work.single.title, 'VPN');
+    expect(work.single.vault, PasswordVault.work);
     expect(result.updated, 1);
 
     final to = PasswordRepository(target);
@@ -429,6 +445,44 @@ void main() {
     );
     expect(PasswordCategory.suggest('Instagram', ''), PasswordCategory.social);
     expect(PasswordCategory.suggest('Casa', ''), isNull);
+  });
+
+  test('Work and personal passwords stay separate', () async {
+    final personal = PasswordRepository(_database);
+    final work = PasswordRepository(_database, vault: PasswordVault.work);
+    PasswordEntry make(String title) => PasswordEntry.create(
+      title: title,
+      username: '',
+      password: '$title-Clave1!',
+      website: '',
+      notes: '',
+    );
+    final gmail = make('Gmail');
+    final jira = make('Jira');
+    final vpn = make('VPN');
+    await personal.save(gmail);
+    await work.save(jira);
+    await work.save(vpn);
+
+    expect((await personal.watch().first).map((e) => e.title), ['Gmail']);
+    expect((await work.watch().first).map((e) => e.title), ['Jira', 'VPN']);
+    expect((await work.watch(query: 'gm').first), isEmpty);
+
+    final stored = (await work.watch().first).first;
+    await work.save(stored.copyWith(password: 'Otra-Clave2!'));
+    expect((await work.watch().first).first.vault, PasswordVault.work);
+
+    await work.setFavorite(vpn.id, true);
+    expect(await personal.watchHasFavorites().first, isFalse);
+    expect(await work.watchHasFavorites().first, isTrue);
+
+    await work.moveToTrash(jira.id);
+    await personal.moveToTrash(gmail.id);
+    expect(await work.watchTrashCount().first, 1);
+    expect(await personal.watchTrashCount().first, 1);
+    await work.emptyTrash();
+    expect(await personal.watchTrashCount().first, 1);
+    expect(await work.watchTrashCount().first, 0);
   });
 
   test('Trash keeps deleted passwords for 30 days', () async {

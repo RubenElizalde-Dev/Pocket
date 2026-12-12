@@ -8,9 +8,16 @@ import '../../core/storage/secure_store.dart';
 import 'password_category.dart';
 import 'password_entry.dart';
 import 'password_health.dart';
+import 'password_vault.dart';
 
 class PasswordRepository {
-  const PasswordRepository(this._db, [this._store = const SecureStore()]);
+  const PasswordRepository(
+    this._db, {
+    this.vault = PasswordVault.personal,
+    this._store = const SecureStore(),
+  });
+
+  final PasswordVault vault;
 
   static const _legacyKey = 'personal_passwords_v1';
   static const _escape = r'\';
@@ -24,7 +31,7 @@ class PasswordRepository {
     PasswordSort sort = PasswordSort.name,
   }) {
     final select = _db.select(_db.personalPasswords)
-      ..where((row) => row.deletedAt.isNull());
+      ..where((row) => row.deletedAt.isNull() & _inVault(row));
     final text = query.trim();
     if (text.isNotEmpty) {
       final pattern =
@@ -71,7 +78,9 @@ class PasswordRepository {
     final table = _db.personalPasswords;
     final query = _db.selectOnly(table, distinct: true)
       ..addColumns([table.category])
-      ..where(table.category.isNotNull() & table.deletedAt.isNull());
+      ..where(
+        table.category.isNotNull() & table.deletedAt.isNull() & _inVault(table),
+      );
     return query.watch().map(
       (rows) => {
         for (final row in rows)
@@ -87,7 +96,11 @@ class PasswordRepository {
     final count = table.id.count();
     final query = _db.selectOnly(table)
       ..addColumns([count])
-      ..where(table.favorite.equals(true) & table.deletedAt.isNull());
+      ..where(
+        table.favorite.equals(true) &
+            table.deletedAt.isNull() &
+            _inVault(table),
+      );
     return query.map((row) => (row.read(count) ?? 0) > 0).watchSingle();
   }
 
@@ -158,7 +171,9 @@ class PasswordRepository {
       }
     }
     if (previous == null) {
-      await _db.into(_db.personalPasswords).insert(_companion(entry));
+      await _db
+          .into(_db.personalPasswords)
+          .insert(_companion(entry).copyWith(vault: Value(vault)));
     } else {
       await (_db.update(
         _db.personalPasswords,
@@ -181,7 +196,7 @@ class PasswordRepository {
 
   Stream<List<PasswordEntry>> watchTrash() {
     return (_db.select(_db.personalPasswords)
-          ..where((row) => row.deletedAt.isNotNull())
+          ..where((row) => row.deletedAt.isNotNull() & _inVault(row))
           ..orderBy([(row) => OrderingTerm.desc(row.deletedAt)]))
         .watch();
   }
@@ -191,7 +206,7 @@ class PasswordRepository {
     final count = table.id.count();
     final query = _db.selectOnly(table)
       ..addColumns([count])
-      ..where(table.deletedAt.isNotNull());
+      ..where(table.deletedAt.isNotNull() & _inVault(table));
     return query.map((row) => row.read(count) ?? 0).watchSingle();
   }
 
@@ -209,7 +224,11 @@ class PasswordRepository {
   Future<void> deleteForever(String id) =>
       _deleteWhere((row) => row.id.equals(id) & row.deletedAt.isNotNull());
 
-  Future<void> emptyTrash() => _deleteWhere((row) => row.deletedAt.isNotNull());
+  Future<void> emptyTrash() =>
+      _deleteWhere((row) => row.deletedAt.isNotNull() & _inVault(row));
+
+  Expression<bool> _inVault($PersonalPasswordsTable row) =>
+      row.vault.equalsValue(vault);
 
   Future<void> purgeExpired([DateTime? now]) {
     final limit = (now ?? DateTime.now()).subtract(
@@ -285,6 +304,8 @@ class PasswordRepository {
         favorite: Value(entry.favorite),
         copyCount: Value(entry.copyCount),
         lastUsedAt: Value(entry.lastUsedAt),
+        deletedAt: Value(entry.deletedAt),
+        vault: Value(entry.vault),
       );
 }
 
