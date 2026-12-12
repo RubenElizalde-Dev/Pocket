@@ -1,7 +1,11 @@
+import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/native.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:pocket/core/database/pocket_database.dart';
 import 'package:pocket/core/storage/app_preferences.dart';
 import 'package:pocket/core/widgets/pocket_logo.dart';
 import 'package:pocket/features/home/home_screen.dart';
@@ -12,8 +16,14 @@ import 'package:pocket/main.dart';
 
 Future<AppPreferences> _preferences(Map<String, Object> values) async {
   SharedPreferences.setMockInitialValues(values);
+  FlutterSecureStorage.setMockInitialValues({});
   return AppPreferences.load();
 }
+
+late PocketDatabase _database;
+
+Widget _app(AppPreferences preferences) =>
+    PocketApp(preferences: preferences, database: _database);
 
 Future<void> _finishSplash(WidgetTester tester) async {
   await tester.pump(SplashScreen.displayDuration);
@@ -21,8 +31,19 @@ Future<void> _finishSplash(WidgetTester tester) async {
 }
 
 void main() {
+  setUp(() {
+    _database = PocketDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+  });
+
+  tearDown(() => _database.close());
+
   testWidgets('Splash shows logo and name', (tester) async {
-    await tester.pumpWidget(PocketApp(preferences: await _preferences({})));
+    await tester.pumpWidget(_app(await _preferences({})));
 
     expect(find.byType(SplashScreen), findsOneWidget);
     expect(find.byType(PocketLogo), findsOneWidget);
@@ -33,7 +54,7 @@ void main() {
 
   testWidgets('First launch shows privacy intro, then home', (tester) async {
     final preferences = await _preferences({});
-    await tester.pumpWidget(PocketApp(preferences: preferences));
+    await tester.pumpWidget(_app(preferences));
     await _finishSplash(tester);
 
     expect(find.byType(PrivacyIntroScreen), findsOneWidget);
@@ -50,7 +71,7 @@ void main() {
 
   testWidgets('Later launches skip privacy intro', (tester) async {
     final preferences = await _preferences({'privacy_intro_seen': true});
-    await tester.pumpWidget(PocketApp(preferences: preferences));
+    await tester.pumpWidget(_app(preferences));
     await _finishSplash(tester);
 
     expect(find.byType(PrivacyIntroScreen), findsNothing);
@@ -59,7 +80,7 @@ void main() {
 
   testWidgets('Home lists personal passwords and opens it', (tester) async {
     final preferences = await _preferences({'privacy_intro_seen': true});
-    await tester.pumpWidget(PocketApp(preferences: preferences));
+    await tester.pumpWidget(_app(preferences));
     await _finishSplash(tester);
 
     expect(HomeScreen.features, hasLength(1));
@@ -77,12 +98,52 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
+  testWidgets('Saves a personal password and keeps it', (tester) async {
+    final preferences = await _preferences({'privacy_intro_seen': true});
+    await tester.pumpWidget(_app(preferences));
+    await _finishSplash(tester);
+
+    await tester.tap(find.text('Contraseñas personales'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Agregar contraseña'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ponle un nombre'), findsOneWidget);
+    expect(find.text('Escribe la contraseña'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Nombre'),
+      'Netflix',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Usuario o correo'),
+      'yo@correo.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Contraseña'),
+      'S3cret!pass',
+    );
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Netflix'), findsOneWidget);
+    expect(find.text('Buscar por nombre, usuario o sitio'), findsOneWidget);
+    expect(find.text('yo@correo.com'), findsOneWidget);
+    expect(find.text('S3cret!pass'), findsNothing);
+
+    final stored = await _database.select(_database.personalPasswords).get();
+    expect(stored.single.title, 'Netflix');
+    expect(stored.single.password, 'S3cret!pass');
+  });
+
   testWidgets('Theme follows the system by default', (tester) async {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
 
     final preferences = await _preferences({'privacy_intro_seen': true});
-    await tester.pumpWidget(PocketApp(preferences: preferences));
+    await tester.pumpWidget(_app(preferences));
     await _finishSplash(tester);
 
     expect(preferences.themeMode, ThemeMode.system);
@@ -91,7 +152,7 @@ void main() {
 
   testWidgets('Theme menu switches mode and remembers it', (tester) async {
     final preferences = await _preferences({'privacy_intro_seen': true});
-    await tester.pumpWidget(PocketApp(preferences: preferences));
+    await tester.pumpWidget(_app(preferences));
     await _finishSplash(tester);
 
     expect(_brightness(tester), Brightness.light);

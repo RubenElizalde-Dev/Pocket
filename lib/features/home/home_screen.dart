@@ -15,7 +15,7 @@ class HomeScreen extends StatefulWidget {
     HomeFeature(
       icon: Icons.key_rounded,
       title: 'Contraseñas personales',
-      description: 'Tus cuentas, guardadas solo en tu celular.',
+      description: 'Tus cuentas, cifradas solo en tu celular.',
       builder: (_) => const PersonalPasswordsScreen(),
     ),
   ];
@@ -157,7 +157,7 @@ class _HomeHero extends StatelessWidget {
                       const SizedBox(height: 16),
                       const _Pill(
                         icon: Icons.wifi_off_rounded,
-                        label: '100% en tu celular',
+                        label: '100% local y cifrado',
                       ),
                     ],
                   ),

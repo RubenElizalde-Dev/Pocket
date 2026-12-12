@@ -115,8 +115,8 @@ class _PrivacyContent extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          'Pocket funciona 100% sin conexión. Nada de lo que guardes aquí '
-          'sale de tu celular.',
+          'Pocket funciona 100% sin conexión. Todo lo que guardes aquí va '
+          'cifrado y nunca sale de tu celular.',
           textAlign: TextAlign.center,
           style: textTheme.bodyLarge?.copyWith(
             color: colors.textSecondary,
@@ -132,9 +132,16 @@ class _PrivacyContent extends StatelessWidget {
               'dispositivo.',
         ),
         const _PrivacyPoint(
+          icon: Icons.lock_outline_rounded,
+          title: 'Todo va cifrado',
+          useAltColor: true,
+          body:
+              'Tus datos se guardan cifrados con AES-256. Aunque alguien '
+              'copie los archivos, no podrá leerlos.',
+        ),
+        const _PrivacyPoint(
           icon: Icons.cloud_off_outlined,
           title: 'Sin servidores ni nube',
-          useAltColor: true,
           body:
               'No hay cuentas, ni sincronización, ni envío de datos a ningún '
               'lado.',
@@ -142,6 +149,7 @@ class _PrivacyContent extends StatelessWidget {
         const _PrivacyPoint(
           icon: Icons.wifi_off_outlined,
           title: 'Compruébalo tú mismo',
+          useAltColor: true,
           body:
               'Apaga el Wi-Fi y los datos móviles: Pocket seguirá funcionando '
               'exactamente igual.',

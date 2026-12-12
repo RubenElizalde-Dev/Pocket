@@ -8,8 +8,8 @@ abstract final class HomeMessages {
     'Tu mochila digital, siempre contigo.',
     'Sin nube ni servidores: solo tú.',
     'Lo que guardas aquí, se queda aquí.',
-    'Un lugar para cada cosa.',
-    'Ordenado y seguro, como debe ser.',
+    'Todo cifrado, todo tuyo.',
+    'Ordenado y cifrado, como debe ser.',
     '¿Listo para tu próxima aventura?',
     'Pequeños pasos, gran organización.',
   ];
