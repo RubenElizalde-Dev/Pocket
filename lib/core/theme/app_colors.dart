@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppColors {
-  static const background = Color(0xFF0B1220);
-  static const logoBodyLight = Color(0xFF46557A);
-  static const logoBodyDark = Color(0xFF27324F);
-  static const logoPocket = Color(0xFF1C2540);
-  static const logoEdge = Color(0xFF6F7FA6);
-  static const gold = Color(0xFFF5B83D);
-  static const goldDark = Color(0xFFB9811C);
-  static const textPrimary = Color(0xFFF1F4FA);
+  static const orange = Color(0xFFFF8A3D);
+  static const orangeLight = Color(0xFFFFA05C);
+  static const orangeDeep = Color(0xFFE86F1F);
+  static const orangeShadow = Color(0xFFC95A12);
+  static const sky = Color(0xFF3BA7FF);
+  static const skyDeep = Color(0xFF1E86E0);
+  static const sun = Color(0xFFFFE066);
+  static const sunDeep = Color(0xFFF2C230);
+  static const ink = Color(0xFF12202F);
+  static const cream = Color(0xFFFFF9F1);
 }

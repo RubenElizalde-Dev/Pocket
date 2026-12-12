@@ -29,17 +29,17 @@ class _BackpackPainter extends CustomPainter {
     final edgeStroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.018 * s
-      ..color = AppColors.logoEdge;
+      ..color = AppColors.orangeDeep;
 
     canvas.drawRRect(
       RRect.fromRectAndRadius(r(0.39, 0.05, 0.61, 0.22), c(0.08)),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.04 * s
-        ..color = AppColors.logoEdge,
+        ..color = AppColors.orangeDeep,
     );
 
-    final strapPaint = Paint()..color = AppColors.logoBodyDark;
+    final strapPaint = Paint()..color = AppColors.orangeDeep;
     canvas.drawRRect(
       RRect.fromRectAndRadius(r(0.1, 0.4, 0.2, 0.8), c(0.05)),
       strapPaint,
@@ -63,7 +63,7 @@ class _BackpackPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.logoBodyLight, AppColors.logoBodyDark],
+          colors: [AppColors.orangeLight, AppColors.orange],
         ).createShader(bodyRect),
     );
     canvas.drawRRect(body, edgeStroke);
@@ -75,46 +75,46 @@ class _BackpackPainter extends CustomPainter {
       bottomLeft: c(0.1),
       bottomRight: c(0.1),
     );
-    canvas.drawRRect(flap, Paint()..color = AppColors.logoBodyDark);
+    canvas.drawRRect(flap, Paint()..color = AppColors.orangeDeep);
     canvas.drawRRect(flap, edgeStroke..strokeWidth = 0.014 * s);
 
     canvas.drawRRect(
       RRect.fromRectAndRadius(r(0.46, 0.36, 0.54, 0.52), c(0.02)),
-      Paint()..color = AppColors.logoPocket,
+      Paint()..color = AppColors.orangeShadow,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(r(0.425, 0.43, 0.575, 0.51), c(0.025)),
-      Paint()..color = AppColors.gold,
+      Paint()..color = AppColors.sun,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(r(0.46, 0.455, 0.54, 0.485), c(0.012)),
-      Paint()..color = AppColors.goldDark,
+      Paint()..color = AppColors.sunDeep,
     );
 
     final pocket = RRect.fromRectAndRadius(r(0.26, 0.58, 0.74, 0.87), c(0.08));
-    canvas.drawRRect(pocket, Paint()..color = AppColors.logoPocket);
+    canvas.drawRRect(pocket, Paint()..color = AppColors.sky);
     canvas.drawRRect(
       pocket,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.012 * s
-        ..color = AppColors.logoEdge.withValues(alpha: 0.7),
+        ..color = AppColors.skyDeep,
     );
 
     canvas.drawLine(
       Offset(0.32 * s, 0.64 * s),
       Offset(0.68 * s, 0.64 * s),
       Paint()
-        ..color = AppColors.gold
+        ..color = AppColors.sun
         ..strokeWidth = 0.014 * s
         ..strokeCap = StrokeCap.round,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(r(0.62, 0.63, 0.66, 0.71), c(0.015)),
-      Paint()..color = AppColors.gold,
+      Paint()..color = AppColors.sun,
     );
 
-    final keyhole = Paint()..color = AppColors.gold;
+    final keyhole = Paint()..color = AppColors.ink;
     final keyCenter = Offset(0.5 * s, 0.735 * s);
     canvas.drawCircle(keyCenter, 0.035 * s, keyhole);
     canvas.drawPath(

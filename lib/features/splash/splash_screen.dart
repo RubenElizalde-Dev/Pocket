@@ -3,14 +3,18 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/storage/app_preferences.dart';
+import '../../core/theme/pocket_colors.dart';
 import '../../core/widgets/pocket_logo.dart';
 import '../home/home_screen.dart';
+import '../privacy/privacy_intro_screen.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({super.key, required this.preferences});
 
   static const displayDuration = Duration(milliseconds: 2200);
+
+  final AppPreferences preferences;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -51,15 +55,19 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    _timer = Timer(SplashScreen.displayDuration, _goHome);
+    _timer = Timer(SplashScreen.displayDuration, _continue);
   }
 
-  void _goHome() {
+  void _continue() {
     if (!mounted) return;
+    final preferences = widget.preferences;
+    final Widget next = preferences.privacyIntroSeen
+        ? const HomeScreen()
+        : PrivacyIntroScreen(preferences: preferences);
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 400),
-        pageBuilder: (_, _, _) => const HomeScreen(),
+        pageBuilder: (_, _, _) => next,
         transitionsBuilder: (_, animation, _, child) =>
             FadeTransition(opacity: animation, child: child),
       ),
@@ -75,10 +83,12 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: colors.systemOverlay,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: colors.background,
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -95,10 +105,10 @@ class _SplashScreenState extends State<SplashScreen>
                 opacity: _nameOpacity,
                 child: SlideTransition(
                   position: _nameOffset,
-                  child: const Text(
+                  child: Text(
                     'Pocket',
                     style: TextStyle(
-                      color: AppColors.textPrimary,
+                      color: colors.textPrimary,
                       fontSize: 36,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.5,
