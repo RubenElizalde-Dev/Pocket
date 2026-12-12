@@ -53,6 +53,7 @@ class _PasswordDetailSheet extends StatefulWidget {
 
 class _PasswordDetailSheetState extends State<_PasswordDetailSheet> {
   bool _showPassword = false;
+  bool _showHistory = false;
 
   @override
   Widget build(BuildContext context) {
@@ -152,27 +153,83 @@ class _PasswordDetailSheetState extends State<_PasswordDetailSheet> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 28),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.history_rounded,
-                          size: 22,
-                          color: colors.accentAlt,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Historial de cambios',
-                          style: textTheme.titleMedium?.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w800,
+                    const SizedBox(height: 20),
+                    Material(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () =>
+                            setState(() => _showHistory = !_showHistory),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.history_rounded,
+                                size: 22,
+                                color: colors.accentAlt,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Historial de cambios',
+                                  style: textTheme.titleSmall?.copyWith(
+                                    color: colors.textPrimary,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colors.tileAlt,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  '${changes.length}',
+                                  style: textTheme.labelMedium?.copyWith(
+                                    color: colors.accentAlt,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              AnimatedRotation(
+                                turns: _showHistory ? 0.5 : 0,
+                                duration: const Duration(milliseconds: 200),
+                                child: Icon(
+                                  Icons.expand_more_rounded,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    for (final change in changes)
-                      _HistoryTile(key: ValueKey(change.id), change: change),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOut,
+                      alignment: Alignment.topCenter,
+                      child: _showHistory
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: Column(
+                                children: [
+                                  for (final change in changes)
+                                    _HistoryTile(
+                                      key: ValueKey(change.id),
+                                      change: change,
+                                    ),
+                                ],
+                              ),
+                            )
+                          : const SizedBox(width: double.infinity),
+                    ),
                   ],
                 );
               },
