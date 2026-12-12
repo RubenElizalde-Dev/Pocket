@@ -12,6 +12,7 @@ import 'password_form_screen.dart';
 import 'password_health.dart';
 import 'password_health_screen.dart';
 import 'password_repository.dart';
+import 'trash_screen.dart';
 
 class PersonalPasswordsScreen extends StatefulWidget {
   const PersonalPasswordsScreen({super.key});
@@ -28,6 +29,7 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
   Stream<PasswordHealthReport>? _health;
   Stream<Set<PasswordCategory>>? _categories;
   Stream<bool>? _hasFavorites;
+  Stream<int>? _trashCount;
   PasswordFilter _filter = const PasswordFilter.all();
   PasswordSort _sort = PasswordSort.name;
 
@@ -47,6 +49,7 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
       _health = _repo.watchHealth();
       _categories = _repo.watchUsedCategories();
       _hasFavorites = _repo.watchHasFavorites();
+      _trashCount = _repo.watchTrashCount();
     }
   }
 
@@ -133,28 +136,33 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
   }
 
   Future<void> _delete(PasswordEntry entry) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('¿Eliminar "${entry.title}"?'),
-        content: const Text(
-          'Se borrará de este celular y no se puede recuperar.',
+    try {
+      await _repo.moveToTrash(entry.id);
+    } catch (_) {
+      if (mounted) _toast('No se pudo eliminar. Intenta de nuevo.');
+      return;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            '"${entry.title}" se movió a la papelera. '
+            'Puedes recuperarla durante ${PasswordRepository.trashDays} días.',
+          ),
+          action: SnackBarAction(
+            label: 'Deshacer',
+            onPressed: () => _repo.restore(entry.id),
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: Colors.red.shade400),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Eliminar'),
-          ),
-        ],
-      ),
+      );
+  }
+
+  void _openTrash() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => TrashScreen(repository: _repo)),
     );
-    if (confirmed != true) return;
-    await _run(() => _repo.delete(entry.id), 'Contraseña eliminada');
   }
 
   Future<void> _open(PasswordEntry entry) async {
@@ -209,18 +217,36 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
                       ),
                   ],
                 ),
-              ValueListenableBuilder<bool>(
-                valueListenable: PreferencesScope.of(context).onlineIcons,
-                builder: (context, enabled, _) => PopupMenuButton<bool>(
-                  tooltip: 'Más opciones',
-                  onSelected: (_) => _toggleOnlineIcons(enabled),
-                  itemBuilder: (_) => [
-                    CheckedPopupMenuItem<bool>(
-                      value: true,
-                      checked: enabled,
-                      child: const Text('Buscar íconos en internet'),
-                    ),
-                  ],
+              StreamBuilder<int>(
+                stream: _trashCount,
+                builder: (context, trash) => ValueListenableBuilder<bool>(
+                  valueListenable: PreferencesScope.of(context).onlineIcons,
+                  builder: (context, enabled, _) => PopupMenuButton<_MenuItem>(
+                    tooltip: 'Más opciones',
+                    onSelected: (item) => switch (item) {
+                      _MenuItem.icons => _toggleOnlineIcons(enabled),
+                      _MenuItem.trash => _openTrash(),
+                    },
+                    itemBuilder: (_) => [
+                      CheckedPopupMenuItem<_MenuItem>(
+                        value: _MenuItem.icons,
+                        checked: enabled,
+                        child: const Text('Buscar íconos en internet'),
+                      ),
+                      PopupMenuItem<_MenuItem>(
+                        value: _MenuItem.trash,
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.delete_outline_rounded),
+                          title: Text(
+                            (trash.data ?? 0) > 0
+                                ? 'Papelera (${trash.data})'
+                                : 'Papelera',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -709,3 +735,5 @@ class _FilterBar extends StatelessWidget {
     );
   }
 }
+
+enum _MenuItem { icons, trash }

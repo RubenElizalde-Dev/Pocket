@@ -27,6 +27,7 @@ class PersonalPasswords extends Table {
   BoolColumn get favorite => boolean().withDefault(const Constant(false))();
   IntColumn get copyCount => integer().withDefault(const Constant(0))();
   DateTimeColumn get lastUsedAt => dateTime().nullable()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -72,7 +73,7 @@ class PocketDatabase extends _$PocketDatabase {
   static const fileName = 'pocket.db';
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -90,6 +91,9 @@ class PocketDatabase extends _$PocketDatabase {
         await m.addColumn(personalPasswords, personalPasswords.favorite);
         await m.addColumn(personalPasswords, personalPasswords.copyCount);
         await m.addColumn(personalPasswords, personalPasswords.lastUsedAt);
+      }
+      if (from < 5) {
+        await m.addColumn(personalPasswords, personalPasswords.deletedAt);
       }
     },
   );

@@ -17,8 +17,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final preferences = await AppPreferences.load();
   final database = PocketDatabase.encrypted();
+  final repository = PasswordRepository(database);
   unawaited(
-    PasswordRepository(database).migrateLegacy().catchError((Object _) {}),
+    repository
+        .migrateLegacy()
+        .then((_) => repository.purgeExpired())
+        .catchError((Object _) {}),
   );
   runApp(PocketApp(preferences: preferences, database: database));
 }

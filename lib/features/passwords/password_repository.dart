@@ -23,7 +23,8 @@ class PasswordRepository {
     PasswordFilter filter = const PasswordFilter.all(),
     PasswordSort sort = PasswordSort.name,
   }) {
-    final select = _db.select(_db.personalPasswords);
+    final select = _db.select(_db.personalPasswords)
+      ..where((row) => row.deletedAt.isNull());
     final text = query.trim();
     if (text.isNotEmpty) {
       final pattern =
@@ -70,7 +71,7 @@ class PasswordRepository {
     final table = _db.personalPasswords;
     final query = _db.selectOnly(table, distinct: true)
       ..addColumns([table.category])
-      ..where(table.category.isNotNull());
+      ..where(table.category.isNotNull() & table.deletedAt.isNull());
     return query.watch().map(
       (rows) => {
         for (final row in rows)
@@ -86,7 +87,7 @@ class PasswordRepository {
     final count = table.id.count();
     final query = _db.selectOnly(table)
       ..addColumns([count])
-      ..where(table.favorite.equals(true));
+      ..where(table.favorite.equals(true) & table.deletedAt.isNull());
     return query.map((row) => (row.read(count) ?? 0) > 0).watchSingle();
   }
 
@@ -176,13 +177,66 @@ class PasswordRepository {
     }
   });
 
-  Future<void> delete(String id) => _db.transaction(() async {
+  static const trashDays = 30;
+
+  Stream<List<PasswordEntry>> watchTrash() {
+    return (_db.select(_db.personalPasswords)
+          ..where((row) => row.deletedAt.isNotNull())
+          ..orderBy([(row) => OrderingTerm.desc(row.deletedAt)]))
+        .watch();
+  }
+
+  Stream<int> watchTrashCount() {
+    final table = _db.personalPasswords;
+    final count = table.id.count();
+    final query = _db.selectOnly(table)
+      ..addColumns([count])
+      ..where(table.deletedAt.isNotNull());
+    return query.map((row) => row.read(count) ?? 0).watchSingle();
+  }
+
+  static DateTime purgeDate(DateTime deletedAt) =>
+      deletedAt.add(const Duration(days: trashDays));
+
+  Future<void> moveToTrash(String id) => _setDeletedAt(id, DateTime.now());
+
+  Future<void> restore(String id) => _setDeletedAt(id, null);
+
+  Future<void> _setDeletedAt(String id, DateTime? value) =>
+      (_db.update(_db.personalPasswords)..where((row) => row.id.equals(id)))
+          .write(PersonalPasswordsCompanion(deletedAt: Value(value)));
+
+  Future<void> deleteForever(String id) =>
+      _deleteWhere((row) => row.id.equals(id) & row.deletedAt.isNotNull());
+
+  Future<void> emptyTrash() => _deleteWhere((row) => row.deletedAt.isNotNull());
+
+  Future<void> purgeExpired([DateTime? now]) {
+    final limit = (now ?? DateTime.now()).subtract(
+      const Duration(days: trashDays),
+    );
+    return _deleteWhere(
+      (row) =>
+          row.deletedAt.isNotNull() & row.deletedAt.isSmallerThanValue(limit),
+    );
+  }
+
+  Future<void> _deleteWhere(
+    Expression<bool> Function($PersonalPasswordsTable row) filter,
+  ) => _db.transaction(() async {
+    final ids =
+        await (_db.selectOnly(_db.personalPasswords)
+              ..addColumns([_db.personalPasswords.id])
+              ..where(filter(_db.personalPasswords)))
+            .map((row) => row.read(_db.personalPasswords.id)!)
+            .get();
+    if (ids.isEmpty) return;
     await (_db.delete(
       _db.passwordHistory,
-    )..where((row) => row.entryId.equals(id))).go();
+    )..where((row) => row.entryId.isIn(ids))).go();
     await (_db.delete(
       _db.personalPasswords,
-    )..where((row) => row.id.equals(id))).go();
+    )..where((row) => row.id.isIn(ids))).go();
   });
 
   Future<void> _recordChange(

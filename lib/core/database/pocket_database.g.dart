@@ -153,6 +153,17 @@ class $PersonalPasswordsTable extends PersonalPasswords
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -168,6 +179,7 @@ class $PersonalPasswordsTable extends PersonalPasswords
     favorite,
     copyCount,
     lastUsedAt,
+    deletedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -263,6 +275,12 @@ class $PersonalPasswordsTable extends PersonalPasswords
         ),
       );
     }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -326,6 +344,10 @@ class $PersonalPasswordsTable extends PersonalPasswords
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_used_at'],
       ),
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
     );
   }
 
@@ -356,6 +378,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
   final Value<bool> favorite;
   final Value<int> copyCount;
   final Value<DateTime?> lastUsedAt;
+  final Value<DateTime?> deletedAt;
   final Value<int> rowid;
   const PersonalPasswordsCompanion({
     this.id = const Value.absent(),
@@ -371,6 +394,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     this.favorite = const Value.absent(),
     this.copyCount = const Value.absent(),
     this.lastUsedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PersonalPasswordsCompanion.insert({
@@ -387,6 +411,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     this.favorite = const Value.absent(),
     this.copyCount = const Value.absent(),
     this.lastUsedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -407,6 +432,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     Expression<bool>? favorite,
     Expression<int>? copyCount,
     Expression<DateTime>? lastUsedAt,
+    Expression<DateTime>? deletedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -423,6 +449,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
       if (favorite != null) 'favorite': favorite,
       if (copyCount != null) 'copy_count': copyCount,
       if (lastUsedAt != null) 'last_used_at': lastUsedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -441,6 +468,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     Value<bool>? favorite,
     Value<int>? copyCount,
     Value<DateTime?>? lastUsedAt,
+    Value<DateTime?>? deletedAt,
     Value<int>? rowid,
   }) {
     return PersonalPasswordsCompanion(
@@ -457,6 +485,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
       favorite: favorite ?? this.favorite,
       copyCount: copyCount ?? this.copyCount,
       lastUsedAt: lastUsedAt ?? this.lastUsedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -505,6 +534,9 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
     if (lastUsedAt.present) {
       map['last_used_at'] = Variable<DateTime>(lastUsedAt.value);
     }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -527,6 +559,7 @@ class PersonalPasswordsCompanion extends UpdateCompanion<PasswordEntry> {
           ..write('favorite: $favorite, ')
           ..write('copyCount: $copyCount, ')
           ..write('lastUsedAt: $lastUsedAt, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -933,6 +966,7 @@ typedef $$PersonalPasswordsTableCreateCompanionBuilder =
       Value<bool> favorite,
       Value<int> copyCount,
       Value<DateTime?> lastUsedAt,
+      Value<DateTime?> deletedAt,
       Value<int> rowid,
     });
 typedef $$PersonalPasswordsTableUpdateCompanionBuilder =
@@ -950,6 +984,7 @@ typedef $$PersonalPasswordsTableUpdateCompanionBuilder =
       Value<bool> favorite,
       Value<int> copyCount,
       Value<DateTime?> lastUsedAt,
+      Value<DateTime?> deletedAt,
       Value<int> rowid,
     });
 
@@ -1027,6 +1062,11 @@ class $$PersonalPasswordsTableFilterComposer
     column: $table.lastUsedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$PersonalPasswordsTableOrderingComposer
@@ -1102,6 +1142,11 @@ class $$PersonalPasswordsTableOrderingComposer
     column: $table.lastUsedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PersonalPasswordsTableAnnotationComposer
@@ -1153,6 +1198,9 @@ class $$PersonalPasswordsTableAnnotationComposer
     column: $table.lastUsedAt,
     builder: (column) => column,
   );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 }
 
 class $$PersonalPasswordsTableTableManager
@@ -1208,6 +1256,7 @@ class $$PersonalPasswordsTableTableManager
                 Value<bool> favorite = const Value.absent(),
                 Value<int> copyCount = const Value.absent(),
                 Value<DateTime?> lastUsedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PersonalPasswordsCompanion(
                 id: id,
@@ -1223,6 +1272,7 @@ class $$PersonalPasswordsTableTableManager
                 favorite: favorite,
                 copyCount: copyCount,
                 lastUsedAt: lastUsedAt,
+                deletedAt: deletedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1240,6 +1290,7 @@ class $$PersonalPasswordsTableTableManager
                 Value<bool> favorite = const Value.absent(),
                 Value<int> copyCount = const Value.absent(),
                 Value<DateTime?> lastUsedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PersonalPasswordsCompanion.insert(
                 id: id,
@@ -1255,6 +1306,7 @@ class $$PersonalPasswordsTableTableManager
                 favorite: favorite,
                 copyCount: copyCount,
                 lastUsedAt: lastUsedAt,
+                deletedAt: deletedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

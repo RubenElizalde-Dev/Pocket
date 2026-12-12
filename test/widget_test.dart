@@ -196,7 +196,9 @@ void main() {
       (PasswordField.username, 'viejo@correo.com'),
     ]);
 
-    await repository.delete(original.id);
+    await repository.moveToTrash(original.id);
+    expect(await repository.watchHistory(original.id).first, hasLength(2));
+    await repository.deleteForever(original.id);
     expect(await repository.watchHistory(original.id).first, isEmpty);
   });
 
@@ -300,6 +302,15 @@ void main() {
     await from.save(gmail.copyWith(password: 'Nueva2!'));
     await from.setFavorite(gmail.id, true);
     await from.recordCopy(gmail.id);
+    final borrada = PasswordEntry.create(
+      title: 'Borrada',
+      username: '',
+      password: 'Borrada-Secreta9!',
+      website: '',
+      notes: '',
+    );
+    await from.save(borrada);
+    await from.moveToTrash(borrada.id);
 
     final file = await TransferService(source)
         .export(Directory('${temp.path}/out'), 'clave-segura');
@@ -418,6 +429,49 @@ void main() {
     );
     expect(PasswordCategory.suggest('Instagram', ''), PasswordCategory.social);
     expect(PasswordCategory.suggest('Casa', ''), isNull);
+  });
+
+  test('Trash keeps deleted passwords for 30 days', () async {
+    final repo = PasswordRepository(_database);
+    PasswordEntry make(String title) => PasswordEntry.create(
+      title: title,
+      username: '',
+      password: '$title-Clave1!',
+      website: '',
+      notes: '',
+    );
+    final bbva = make('BBVA');
+    final gmail = make('Gmail');
+    final viejo = make('Viejo');
+    for (final e in [bbva, gmail, viejo]) {
+      await repo.save(e);
+    }
+    await repo.save(gmail.copyWith(password: 'Nueva-Clave2!'));
+
+    await repo.moveToTrash(gmail.id);
+    await repo.moveToTrash(viejo.id);
+    expect((await repo.watch().first).map((e) => e.title), ['BBVA']);
+    expect(await repo.watchTrashCount().first, 2);
+    expect((await repo.watchTrash().first).first.deletedAt, isNotNull);
+
+    await repo.restore(gmail.id);
+    expect((await repo.watch().first).map((e) => e.title), ['BBVA', 'Gmail']);
+    expect(await repo.watchHistory(gmail.id).first, hasLength(1));
+
+    await repo.purgeExpired(DateTime.now().add(const Duration(days: 29)));
+    expect(await repo.watchTrashCount().first, 1);
+    await repo.purgeExpired(DateTime.now().add(const Duration(days: 31)));
+    expect(await repo.watchTrashCount().first, 0);
+
+    await repo.deleteForever(bbva.id);
+    expect(await repo.watch().first, hasLength(2));
+
+    await repo.moveToTrash(bbva.id);
+    await repo.moveToTrash(gmail.id);
+    await repo.emptyTrash();
+    expect(await repo.watchTrashCount().first, 0);
+    expect(await repo.watch().first, isEmpty);
+    expect(await repo.watchHistory(gmail.id).first, isEmpty);
   });
 
   test('Website links open only real web addresses', () {

@@ -18,6 +18,7 @@ class PasswordEntry {
     this.favorite = false,
     this.copyCount = 0,
     this.lastUsedAt,
+    this.deletedAt,
   });
 
   factory PasswordEntry.create({
@@ -70,6 +71,7 @@ class PasswordEntry {
   final bool favorite;
   final int copyCount;
   final DateTime? lastUsedAt;
+  final DateTime? deletedAt;
 
   PasswordEntry copyWith({
     String? title,
@@ -96,6 +98,7 @@ class PasswordEntry {
       favorite: favorite,
       copyCount: copyCount,
       lastUsedAt: lastUsedAt,
+      deletedAt: deletedAt,
     );
   }
 }

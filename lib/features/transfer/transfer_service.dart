@@ -40,6 +40,15 @@ class TransferService {
     await _attach(file, password);
     try {
       await _db.customSelect("SELECT sqlcipher_export('transfer')").get();
+      await _db.customStatement('PRAGMA transfer.secure_delete = ON');
+      await _db.customStatement(
+        'DELETE FROM transfer.password_history WHERE entry_id IN ('
+        'SELECT id FROM transfer.personal_passwords '
+        'WHERE deleted_at IS NOT NULL)',
+      );
+      await _db.customStatement(
+        'DELETE FROM transfer.personal_passwords WHERE deleted_at IS NOT NULL',
+      );
       await _db.customStatement(
         'PRAGMA transfer.user_version = ${_db.schemaVersion}',
       );
@@ -103,7 +112,8 @@ class TransferService {
           'title = excluded.title, username = excluded.username, '
           'password = excluded.password, website = excluded.website, '
           'notes = excluded.notes, updated_at = excluded.updated_at, '
-          'icon = excluded.icon, category = excluded.category '
+          'icon = excluded.icon, category = excluded.category, '
+          'deleted_at = NULL '
           'WHERE excluded.updated_at > main.personal_passwords.updated_at',
           updates: {_db.personalPasswords},
           updateKind: UpdateKind.update,
