@@ -1,19 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
+import 'package:pocket/core/widgets/pocket_logo.dart';
+import 'package:pocket/features/home/home_screen.dart';
+import 'package:pocket/features/splash/splash_screen.dart';
 import 'package:pocket/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Splash shows logo and name, then opens home', (tester) async {
+    await tester.pumpWidget(const PocketApp());
 
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.byType(SplashScreen), findsOneWidget);
+    expect(find.byType(PocketLogo), findsOneWidget);
+    expect(find.text('Pocket'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.pump(SplashScreen.displayDuration);
+    await tester.pumpAndSettle();
 
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.byType(SplashScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 }
