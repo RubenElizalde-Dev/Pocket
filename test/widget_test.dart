@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -16,6 +18,7 @@ import 'package:pocket/features/passwords/password_repository.dart';
 import 'package:pocket/features/passwords/personal_passwords_screen.dart';
 import 'package:pocket/features/privacy/privacy_intro_screen.dart';
 import 'package:pocket/features/splash/splash_screen.dart';
+import 'package:pocket/features/transfer/transfer_service.dart';
 import 'package:pocket/main.dart';
 
 Future<AppPreferences> _preferences(Map<String, Object> values) async {
@@ -251,6 +254,81 @@ void main() {
 
     expect(find.byType(LockScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  test('Transfer file moves passwords and history to another phone', () async {
+    PocketDatabase memory() => PocketDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    final source = memory();
+    final target = memory();
+    final temp = Directory.systemTemp.createTempSync('pocket_transfer');
+    addTearDown(() async {
+      await source.close();
+      await target.close();
+      temp.deleteSync(recursive: true);
+    });
+
+    final from = PasswordRepository(source);
+    final gmail = PasswordEntry.create(
+      title: 'Gmail',
+      username: 'yo@gmail.com',
+      password: 'Vieja1!',
+      website: '',
+      notes: '',
+    );
+    final netflix = PasswordEntry.create(
+      title: 'Netflix',
+      username: '',
+      password: 'Netflix1!',
+      website: '',
+      notes: '',
+    );
+    await PasswordRepository(target).save(gmail);
+    await from.save(gmail);
+    await from.save(netflix);
+    await Future<void>.delayed(const Duration(seconds: 1));
+    await from.save(gmail.copyWith(password: 'Nueva2!'));
+
+    final file = await TransferService(source)
+        .export(Directory('${temp.path}/out'), 'clave-segura');
+    expect(file.path, endsWith('.pocket'));
+    expect(
+      String.fromCharCodes(file.readAsBytesSync()),
+      isNot(contains('Nueva2!')),
+    );
+
+    await expectLater(
+      TransferService(target).import(file, 'otra-clave'),
+      throwsA(
+        isA<TransferException>().having(
+          (e) => e.error,
+          'error',
+          TransferError.wrongPassword,
+        ),
+      ),
+    );
+
+    final result = await TransferService(target).import(file, 'clave-segura');
+    expect(result.added, 1);
+    expect(result.updated, 1);
+
+    final to = PasswordRepository(target);
+    final entries = await to.watch().first;
+    expect(entries.map((e) => (e.title, e.password)), [
+      ('Gmail', 'Nueva2!'),
+      ('Netflix', 'Netflix1!'),
+    ]);
+    final history = await to.watchHistory(gmail.id).first;
+    expect(history.single.oldValue, 'Vieja1!');
+
+    final again = await TransferService(target).import(file, 'clave-segura');
+    expect(again.added, 0);
+    expect(again.updated, 0);
+    expect(await to.watchHistory(gmail.id).first, hasLength(1));
   });
 
   testWidgets('Theme follows the system by default', (tester) async {

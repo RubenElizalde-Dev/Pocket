@@ -5,6 +5,7 @@ import '../../core/theme/pocket_colors.dart';
 import '../../core/theme/theme_mode_button.dart';
 import '../../core/widgets/pocket_logo.dart';
 import '../passwords/personal_passwords_screen.dart';
+import '../transfer/transfer_screen.dart';
 import 'home_feature.dart';
 import 'home_messages.dart';
 
@@ -34,9 +35,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String _message = HomeMessages.pick();
 
-  Future<void> _openFeature(HomeFeature feature) async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: feature.builder));
+  Future<void> _open(WidgetBuilder builder) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
     if (!mounted) return;
     setState(() => _message = HomeMessages.pick());
   }
@@ -77,7 +77,32 @@ class _HomeScreenState extends State<HomeScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             sliver: SliverToBoxAdapter(
-              child: _FeatureGrid(onOpen: _openFeature),
+              child: _FeatureGrid(onOpen: (feature) => _open(feature.builder)),
+            ),
+          ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  0,
+                  20,
+                  20 + MediaQuery.paddingOf(context).bottom,
+                ),
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.textSecondary,
+                    textStyle: textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onPressed: () => _open((_) => const TransferScreen()),
+                  icon: const Icon(Icons.swap_horiz_rounded, size: 20),
+                  label: const Text('Transferir a otro celular'),
+                ),
+              ),
             ),
           ),
         ],

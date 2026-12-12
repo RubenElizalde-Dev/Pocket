@@ -1,0 +1,130 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:path/path.dart' as p;
+
+import '../../core/database/pocket_database.dart';
+
+enum TransferError { wrongPassword, notPocketFile, newerVersion }
+
+class TransferException implements Exception {
+  const TransferException(this.error);
+
+  final TransferError error;
+}
+
+class TransferResult {
+  const TransferResult({required this.added, required this.updated});
+
+  final int added;
+  final int updated;
+}
+
+class TransferService {
+  const TransferService(this._db);
+
+  static const extension = '.pocket';
+  static const minPasswordLength = 8;
+
+  final PocketDatabase _db;
+
+  static String fileNameFor(DateTime date) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return 'Pocket-${date.year}-${two(date.month)}-${two(date.day)}$extension';
+  }
+
+  Future<File> export(Directory directory, String password) async {
+    if (await directory.exists()) await directory.delete(recursive: true);
+    await directory.create(recursive: true);
+    final file = File(p.join(directory.path, fileNameFor(DateTime.now())));
+    await _attach(file, password);
+    try {
+      await _db.customSelect("SELECT sqlcipher_export('transfer')").get();
+      await _db.customStatement(
+        'PRAGMA transfer.user_version = ${_db.schemaVersion}',
+      );
+    } finally {
+      await _detach();
+    }
+    return file;
+  }
+
+  Future<TransferResult> import(File file, String password) async {
+    try {
+      try {
+        await _attach(file, password);
+        await _db
+            .customSelect('SELECT count(*) FROM transfer.sqlite_master')
+            .get();
+      } catch (_) {
+        throw const TransferException(TransferError.wrongPassword);
+      }
+      final tables = await _db
+          .customSelect(
+            "SELECT name FROM transfer.sqlite_master WHERE type = 'table'",
+          )
+          .map((row) => row.read<String>('name'))
+          .get();
+      if (!tables.contains('personal_passwords')) {
+        throw const TransferException(TransferError.notPocketFile);
+      }
+      final version = await _db
+          .customSelect('PRAGMA transfer.user_version')
+          .map((row) => row.data.values.first as int)
+          .getSingle();
+      if (version > _db.schemaVersion) {
+        throw const TransferException(TransferError.newerVersion);
+      }
+      return await _db.transaction(() async {
+        final added = await _db
+            .customSelect(
+              'SELECT count(*) AS c FROM transfer.personal_passwords t '
+              'WHERE NOT EXISTS (SELECT 1 FROM main.personal_passwords m '
+              'WHERE m.id = t.id)',
+            )
+            .map((row) => row.read<int>('c'))
+            .getSingle();
+        final changed = await _db.customUpdate(
+          'INSERT INTO main.personal_passwords '
+          '(id, title, username, password, website, notes, created_at, updated_at) '
+          'SELECT id, title, username, password, website, notes, created_at, updated_at '
+          'FROM transfer.personal_passwords WHERE true '
+          'ON CONFLICT(id) DO UPDATE SET '
+          'title = excluded.title, username = excluded.username, '
+          'password = excluded.password, website = excluded.website, '
+          'notes = excluded.notes, updated_at = excluded.updated_at '
+          'WHERE excluded.updated_at > main.personal_passwords.updated_at',
+          updates: {_db.personalPasswords},
+          updateKind: UpdateKind.update,
+        );
+        if (tables.contains('password_history')) {
+          await _db.customUpdate(
+            'INSERT INTO main.password_history '
+            '(entry_id, field, old_value, changed_at) '
+            'SELECT entry_id, field, old_value, changed_at '
+            'FROM transfer.password_history t WHERE NOT EXISTS ('
+            'SELECT 1 FROM main.password_history h '
+            'WHERE h.entry_id = t.entry_id AND h.field = t.field '
+            'AND h.old_value = t.old_value AND h.changed_at = t.changed_at)',
+            updates: {_db.passwordHistory},
+            updateKind: UpdateKind.insert,
+          );
+        }
+        return TransferResult(added: added, updated: changed - added);
+      });
+    } finally {
+      await _detach();
+    }
+  }
+
+  Future<void> _attach(File file, String password) => _db.customStatement(
+    'ATTACH DATABASE ? AS transfer KEY ?',
+    [file.path, password],
+  );
+
+  Future<void> _detach() async {
+    try {
+      await _db.customStatement('DETACH DATABASE transfer');
+    } catch (_) {}
+  }
+}

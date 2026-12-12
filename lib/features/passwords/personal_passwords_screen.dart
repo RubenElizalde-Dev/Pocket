@@ -169,11 +169,11 @@ class _PersonalPasswordsScreenState extends State<PersonalPasswordsScreen> {
                           : ListView.separated(
                               keyboardDismissBehavior:
                                   ScrollViewKeyboardDismissBehavior.onDrag,
-                              padding: const EdgeInsets.fromLTRB(
+                              padding: EdgeInsets.fromLTRB(
                                 20,
                                 8,
                                 20,
-                                100,
+                                100 + MediaQuery.paddingOf(context).bottom,
                               ),
                               itemCount: entries.length,
                               separatorBuilder: (_, _) =>
