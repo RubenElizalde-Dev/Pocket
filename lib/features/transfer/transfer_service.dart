@@ -28,15 +28,23 @@ class TransferService {
 
   final PocketDatabase _db;
 
-  static String fileNameFor(DateTime date) {
+  static String fileNameFor(DateTime date, {bool backup = false}) {
     String two(int v) => v.toString().padLeft(2, '0');
-    return 'Pocket-${date.year}-${two(date.month)}-${two(date.day)}$extension';
+    final kind = backup ? 'respaldo-' : '';
+    return 'Pocket-$kind${date.year}-${two(date.month)}-${two(date.day)}'
+        '$extension';
   }
 
-  Future<File> export(Directory directory, String password) async {
+  Future<File> export(
+    Directory directory,
+    String password, {
+    bool backup = false,
+  }) async {
     if (await directory.exists()) await directory.delete(recursive: true);
     await directory.create(recursive: true);
-    final file = File(p.join(directory.path, fileNameFor(DateTime.now())));
+    final file = File(
+      p.join(directory.path, fileNameFor(DateTime.now(), backup: backup)),
+    );
     await _attach(file, password);
     try {
       await _db.customSelect("SELECT sqlcipher_export('transfer')").get();

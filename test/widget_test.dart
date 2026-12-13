@@ -528,6 +528,40 @@ void main() {
     expect(await repo.watchHistory(gmail.id).first, isEmpty);
   });
 
+  test('Backup reminder follows the chosen frequency', () async {
+    final preferences = await _preferences({});
+    final now = DateTime.now();
+    expect(preferences.backupReminderDays, 30);
+    expect(preferences.backupReminderDue(now), isTrue);
+
+    await preferences.setLastBackupAt(now.subtract(const Duration(days: 10)));
+    expect(preferences.backupReminderDue(now), isFalse);
+    await preferences.setBackupReminderDays(7);
+    expect(preferences.backupReminderDue(now), isTrue);
+
+    await preferences.snoozeBackupReminder(const Duration(days: 7));
+    expect(preferences.backupReminderDue(now), isFalse);
+    expect(
+      preferences.backupReminderDue(now.add(const Duration(days: 8))),
+      isTrue,
+    );
+
+    await preferences.setBackupReminderDays(0);
+    expect(
+      preferences.backupReminderDue(now.add(const Duration(days: 400))),
+      isFalse,
+    );
+
+    expect(
+      TransferService.fileNameFor(DateTime(2026, 3, 5), backup: true),
+      'Pocket-respaldo-2026-03-05.pocket',
+    );
+    expect(
+      TransferService.fileNameFor(DateTime(2026, 3, 5)),
+      'Pocket-2026-03-05.pocket',
+    );
+  });
+
   test('Website links open only real web addresses', () {
     expect(websiteUri('netflix.com').toString(), 'https://netflix.com');
     expect(

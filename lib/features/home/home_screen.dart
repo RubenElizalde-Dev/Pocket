@@ -3,8 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/pocket_colors.dart';
 import '../../core/theme/theme_mode_button.dart';
+import '../../core/utils/date_format.dart';
 import '../../core/widgets/pocket_logo.dart';
+import '../../core/database/database_scope.dart';
+import '../../core/storage/app_preferences.dart';
+import '../passwords/password_repository.dart';
 import '../passwords/password_vault.dart';
+import '../transfer/backup_screen.dart';
 import '../passwords/passwords_screen.dart';
 import '../transfer/transfer_screen.dart';
 import 'feature_card_look.dart';
@@ -37,6 +42,19 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String _message = HomeMessages.pick();
+  Stream<int>? _saved;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _saved ??= PasswordRepository.watchActiveCount(DatabaseScope.of(context));
+  }
+
+  Future<void> _snoozeBackup() async {
+    await PreferencesScope.of(context)
+        .snoozeBackupReminder(const Duration(days: 7));
+    if (mounted) setState(() {});
+  }
 
   Future<void> _open(WidgetBuilder builder) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
@@ -64,6 +82,26 @@ class _HomeScreenState extends State<HomeScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
             sliver: SliverToBoxAdapter(child: _HomeHero(message: _message)),
+          ),
+          SliverToBoxAdapter(
+            child: StreamBuilder<int>(
+              stream: _saved,
+              builder: (context, saved) {
+                final preferences = PreferencesScope.of(context);
+                if ((saved.data ?? 0) == 0 ||
+                    !preferences.backupReminderDue()) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  child: _BackupReminder(
+                    lastBackup: preferences.lastBackupAt,
+                    onBackup: () => _open((_) => const BackupScreen()),
+                    onLater: _snoozeBackup,
+                  ),
+                );
+              },
+            ),
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
@@ -94,16 +132,33 @@ class _HomeScreenState extends State<HomeScreen> {
                   20,
                   20 + MediaQuery.paddingOf(context).bottom,
                 ),
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(
-                    foregroundColor: colors.textSecondary,
-                    textStyle: textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 4,
+                  children: [
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.textSecondary,
+                        textStyle: textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      onPressed: () => _open((_) => const BackupScreen()),
+                      icon: const Icon(Icons.save_alt_rounded, size: 20),
+                      label: const Text('Respaldo'),
                     ),
-                  ),
-                  onPressed: () => _open((_) => const TransferScreen()),
-                  icon: const Icon(Icons.swap_horiz_rounded, size: 20),
-                  label: const Text('Transferir a otro celular'),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.textSecondary,
+                        textStyle: textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      onPressed: () => _open((_) => const TransferScreen()),
+                      icon: const Icon(Icons.swap_horiz_rounded, size: 20),
+                      label: const Text('Transferir a otro celular'),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -203,6 +258,86 @@ class _HomeHero extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BackupReminder extends StatelessWidget {
+  const _BackupReminder({
+    required this.lastBackup,
+    required this.onBackup,
+    required this.onLater,
+  });
+
+  final DateTime? lastBackup;
+  final VoidCallback onBackup;
+  final VoidCallback onLater;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    final tint = Colors.amber.shade700;
+    final last = lastBackup;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: tint.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.save_alt_rounded, color: tint),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Es buen momento para un respaldo',
+                      style: textTheme.titleSmall?.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      last == null
+                          ? 'Aún no tienes ninguno. Si pierdes el celular, '
+                                'perderías tus contraseñas.'
+                          : 'El último fue ${formatRelative(last)}. Guarda '
+                                'uno nuevo en tu computadora o una USB.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.textSecondary,
+                ),
+                onPressed: onLater,
+                child: const Text('Después'),
+              ),
+              TextButton(onPressed: onBackup, child: const Text('Respaldar')),
+            ],
           ),
         ],
       ),

@@ -116,6 +116,15 @@ class PasswordRepository {
     updateKind: UpdateKind.update,
   );
 
+  static Stream<int> watchActiveCount(PocketDatabase db) {
+    final table = db.personalPasswords;
+    final count = table.id.count();
+    final query = db.selectOnly(table)
+      ..addColumns([count])
+      ..where(table.deletedAt.isNull());
+    return query.map((row) => row.read(count) ?? 0).watchSingle();
+  }
+
   Stream<PasswordHealthReport> watchHealth() => watch().asyncMap(
     (entries) async => PasswordHealthReport.analyze(
       entries,
