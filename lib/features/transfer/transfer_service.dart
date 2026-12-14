@@ -20,6 +20,8 @@ class TransferResult {
     this.cardsAdded = 0,
     this.expensesAdded = 0,
     this.expensesUpdated = 0,
+    this.tripsAdded = 0,
+    this.tripsUpdated = 0,
   });
 
   final int added;
@@ -27,13 +29,17 @@ class TransferResult {
   final int cardsAdded;
   final int expensesAdded;
   final int expensesUpdated;
+  final int tripsAdded;
+  final int tripsUpdated;
 
   bool get isEmpty =>
       added == 0 &&
       updated == 0 &&
       cardsAdded == 0 &&
       expensesAdded == 0 &&
-      expensesUpdated == 0;
+      expensesUpdated == 0 &&
+      tripsAdded == 0 &&
+      tripsUpdated == 0;
 }
 
 class TransferService {
@@ -209,12 +215,54 @@ class TransferService {
             'updated_at',
           ], _db.cardExpenses);
         }
+        var tripsAdded = 0;
+        var tripsChanged = 0;
+        if (tables.contains('trips')) {
+          tripsAdded = await _countNew('trips');
+          tripsChanged = await _merge('trips', const [
+            'id',
+            'name',
+            'kind',
+            'start_date',
+            'end_date',
+            'notes',
+            'created_at',
+            'updated_at',
+          ], _db.trips);
+        }
+        if (tables.contains('trip_plans')) {
+          await _merge('trip_plans', const [
+            'id',
+            'trip_id',
+            'kind',
+            'title',
+            'starts_at',
+            'all_day',
+            'place',
+            'confirmation',
+            'notes',
+            'created_at',
+            'updated_at',
+          ], _db.tripPlans);
+        }
+        if (tables.contains('packing_items')) {
+          await _merge('packing_items', const [
+            'id',
+            'trip_id',
+            'label',
+            'packed',
+            'created_at',
+            'updated_at',
+          ], _db.packingItems);
+        }
         return TransferResult(
           added: added,
           updated: changed - added,
           cardsAdded: cardsAdded,
           expensesAdded: expensesAdded,
           expensesUpdated: expensesChanged - expensesAdded,
+          tripsAdded: tripsAdded,
+          tripsUpdated: tripsChanged - tripsAdded,
         );
       });
     } finally {

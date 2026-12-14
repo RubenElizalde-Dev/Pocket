@@ -143,13 +143,6 @@ class ExpenseRepository {
     return ExpenseBook(cards: cards, expenses: expenses);
   }
 
-  static Stream<int> watchCardCount(PocketDatabase db) {
-    final count = db.paymentCards.id.count();
-    return (db.selectOnly(
-      db.paymentCards,
-    )..addColumns([count])).map((row) => row.read(count) ?? 0).watchSingle();
-  }
-
   Future<PaymentCard> saveCard({
     PaymentCard? existing,
     required String name,

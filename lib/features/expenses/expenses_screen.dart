@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/database_scope.dart';
 import '../../core/database/pocket_database.dart';
 import '../../core/theme/pocket_colors.dart';
+import '../../core/widgets/empty_message.dart';
 import '../../core/utils/money.dart';
 import 'card_expenses_screen.dart';
 import 'card_form_screen.dart';
@@ -142,7 +143,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               : null,
           body: snapshot.hasError
               ? const Center(
-                  child: EmptyExpenses(
+                  child: EmptyMessage(
                     icon: Icons.error_outline_rounded,
                     title: 'No se pudieron cargar tus gastos',
                     body: 'Cierra y vuelve a abrir esta pantalla.',
@@ -153,7 +154,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               : !hasCards
               ? Center(
                   child: SingleChildScrollView(
-                    child: EmptyExpenses(
+                    child: EmptyMessage(
                       icon: Icons.credit_card_rounded,
                       title: 'Agrega tu primera tarjeta',
                       body:
@@ -252,7 +253,7 @@ class _Overview extends StatelessWidget {
             onDelete: onDelete,
           ),
         ] else
-          EmptyExpenses(
+          EmptyMessage(
             icon: Icons.receipt_long_rounded,
             title: 'Sin gastos en ${monthLabel(month).toLowerCase()}',
             body: 'Toca "Gasto" para registrar uno.',

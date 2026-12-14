@@ -20,6 +20,10 @@ String transferSummary(TransferResult result) {
       'Se agregaron ${expenses(result.expensesAdded)}.',
     if (result.expensesUpdated > 0)
       'Se actualizaron ${expenses(result.expensesUpdated)}.',
+    if (result.tripsAdded > 0)
+      'Se agregaron ${count(result.tripsAdded, 'viaje', 'viajes')}.',
+    if (result.tripsUpdated > 0)
+      'Se actualizaron ${count(result.tripsUpdated, 'viaje', 'viajes')}.',
   ];
   return parts.join(' ');
 }

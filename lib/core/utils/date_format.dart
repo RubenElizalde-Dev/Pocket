@@ -13,13 +13,40 @@ const _months = [
   'dic',
 ];
 
-String formatDateTime(DateTime value) {
+const _weekdays = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+
+String formatTime(DateTime value) {
   final local = value.toLocal();
   final hour12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
   final minute = local.minute.toString().padLeft(2, '0');
   final period = local.hour < 12 ? 'a.\u00a0m.' : 'p.\u00a0m.';
+  return '$hour12:$minute\u00a0$period';
+}
+
+String formatDateTime(DateTime value) {
+  final local = value.toLocal();
   return '${local.day} ${_months[local.month - 1]} ${local.year}, '
-      '$hour12:$minute\u00a0$period';
+      '${formatTime(local)}';
+}
+
+String formatWeekdayDate(DateTime value) {
+  final local = value.toLocal();
+  return '${_weekdays[local.weekday - 1]} ${local.day} '
+      '${_months[local.month - 1]}';
+}
+
+String formatDateRange(DateTime start, DateTime end) {
+  final a = start.toLocal();
+  final b = end.toLocal();
+  if (a.year == b.year && a.month == b.month) {
+    if (a.day == b.day) return formatDate(a);
+    return '${a.day} al ${b.day} ${_months[b.month - 1]} ${b.year}';
+  }
+  if (a.year == b.year) {
+    return '${a.day} ${_months[a.month - 1]} al ${b.day} '
+        '${_months[b.month - 1]} ${b.year}';
+  }
+  return '${formatDate(a)} al ${formatDate(b)}';
 }
 
 String formatDate(DateTime value) {

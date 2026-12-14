@@ -10,6 +10,7 @@ import '../../features/expenses/expense_category.dart';
 import '../../features/passwords/password_category.dart';
 import '../../features/passwords/password_entry.dart';
 import '../../features/passwords/password_vault.dart';
+import '../../features/trips/trip_style.dart';
 import '../storage/secure_store.dart';
 
 part 'pocket_database.g.dart';
@@ -87,8 +88,64 @@ class CardExpenses extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@DataClassName('Trip')
+class Trips extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get kind => textEnum<TripKind>()();
+  DateTimeColumn get startDate => dateTime()();
+  DateTimeColumn get endDate => dateTime()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('TripPlan')
+@TableIndex(name: 'trip_plans_trip', columns: {#tripId, #startsAt})
+class TripPlans extends Table {
+  TextColumn get id => text()();
+  TextColumn get tripId => text()();
+  TextColumn get kind => textEnum<PlanKind>()();
+  TextColumn get title => text()();
+  DateTimeColumn get startsAt => dateTime()();
+  BoolColumn get allDay => boolean().withDefault(const Constant(false))();
+  TextColumn get place => text().withDefault(const Constant(''))();
+  TextColumn get confirmation => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('PackingItem')
+@TableIndex(name: 'packing_items_trip', columns: {#tripId})
+class PackingItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get tripId => text()();
+  TextColumn get label => text()();
+  BoolColumn get packed => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(
-  tables: [PersonalPasswords, PasswordHistory, PaymentCards, CardExpenses],
+  tables: [
+    PersonalPasswords,
+    PasswordHistory,
+    PaymentCards,
+    CardExpenses,
+    Trips,
+    TripPlans,
+    PackingItems,
+  ],
 )
 class PocketDatabase extends _$PocketDatabase {
   PocketDatabase(super.e);
@@ -116,8 +173,15 @@ class PocketDatabase extends _$PocketDatabase {
 
   static const fileName = 'pocket.db';
 
+  Stream<int> watchSavedCount() => customSelect(
+    'SELECT (SELECT count(*) FROM personal_passwords '
+    'WHERE deleted_at IS NULL) + (SELECT count(*) FROM payment_cards) + '
+    '(SELECT count(*) FROM trips) AS c',
+    readsFrom: {personalPasswords, paymentCards, trips},
+  ).map((row) => row.read<int>('c')).watchSingle();
+
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -146,6 +210,13 @@ class PocketDatabase extends _$PocketDatabase {
         await m.createTable(paymentCards);
         await m.createTable(cardExpenses);
         await m.createIndex(cardExpensesCard);
+      }
+      if (from < 8) {
+        await m.createTable(trips);
+        await m.createTable(tripPlans);
+        await m.createTable(packingItems);
+        await m.createIndex(tripPlansTrip);
+        await m.createIndex(packingItemsTrip);
       }
     },
   );

@@ -30,6 +30,8 @@ import 'package:pocket/features/passwords/passwords_screen.dart';
 import 'package:pocket/features/privacy/privacy_intro_screen.dart';
 import 'package:pocket/features/splash/splash_screen.dart';
 import 'package:pocket/features/transfer/transfer_service.dart';
+import 'package:pocket/features/trips/trip_repository.dart';
+import 'package:pocket/features/trips/trip_style.dart';
 import 'package:pocket/main.dart';
 
 Future<AppPreferences> _preferences(Map<String, Object> values) async {
@@ -122,10 +124,11 @@ void main() {
     await tester.pumpWidget(_app(preferences));
     await _finishSplash(tester);
 
-    expect(HomeScreen.features, hasLength(3));
+    expect(HomeScreen.features, hasLength(4));
     expect(find.text('Contraseñas personales'), findsOneWidget);
     expect(find.text('Contraseñas de trabajo'), findsOneWidget);
     expect(find.text('Gastos por tarjeta'), findsOneWidget);
+    expect(find.text('Próximos viajes'), findsOneWidget);
 
     await tester.tap(find.text('Contraseñas personales'));
     await tester.pumpAndSettle();
@@ -824,6 +827,135 @@ void main() {
     final left = await repo.load();
     expect(left.cards.map((c) => c.name), ['Nu']);
     expect(left.expenses.map((e) => e.description), ['Café']);
+  });
+
+  test('Trips count down, group plans by day and pack the bag', () async {
+    PocketDatabase memory() => PocketDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    final source = memory();
+    final target = memory();
+    final temp = Directory.systemTemp.createTempSync('pocket_trips');
+    addTearDown(() async {
+      await source.close();
+      await target.close();
+      temp.deleteSync(recursive: true);
+    });
+
+    final repo = TripRepository(source);
+    final today = DateTime.now();
+    final cancun = await repo.saveTrip(
+      name: 'Cancún',
+      kind: TripKind.beach,
+      startDate: today.add(const Duration(days: 10)),
+      endDate: today.add(const Duration(days: 14)),
+    );
+    final oaxaca = await repo.saveTrip(
+      name: 'Oaxaca',
+      kind: TripKind.city,
+      startDate: today.subtract(const Duration(days: 40)),
+      endDate: today.subtract(const Duration(days: 37)),
+    );
+
+    final status = TripStatus.of(cancun);
+    expect(status.phase, TripPhase.upcoming);
+    expect(status.headline, 'Faltan 10 días');
+    expect(status.lengthText, '5 días · 4 noches');
+    expect(TripStatus.of(oaxaca).isPast, isTrue);
+    final start = DateTime(2027, 1, 5);
+    Trip on(DateTime s, DateTime e) =>
+        cancun.copyWith(startDate: s, endDate: e);
+    expect(
+      TripStatus.of(
+        on(start, DateTime(2027, 1, 9)),
+        DateTime(2027, 1, 4, 20),
+      ).headline,
+      '¡Mañana te vas!',
+    );
+    expect(
+      TripStatus.of(
+        on(start, DateTime(2027, 1, 9)),
+        DateTime(2027, 1, 5, 8),
+      ).headline,
+      '¡Hoy empieza!',
+    );
+    expect(
+      TripStatus.of(
+        on(start, DateTime(2027, 1, 9)),
+        DateTime(2027, 1, 7),
+      ).headline,
+      'Día 3 de 5',
+    );
+    expect(TripStatus.of(on(start, start), start).lengthText, '1 día');
+
+    final day1 = cancun.startDate;
+    await repo.savePlan(
+      tripId: cancun.id,
+      kind: PlanKind.lodging,
+      title: 'Hotel',
+      startsAt: day1,
+      allDay: true,
+      confirmation: 'HTL99',
+    );
+    await repo.savePlan(
+      tripId: cancun.id,
+      kind: PlanKind.flight,
+      title: 'Vuelo AM 524',
+      startsAt: day1.add(const Duration(hours: 7, minutes: 30)),
+    );
+    final tour = await repo.savePlan(
+      tripId: cancun.id,
+      kind: PlanKind.activity,
+      title: 'Xcaret',
+      startsAt: day1.add(const Duration(days: 2, hours: 9)),
+    );
+
+    var details = (await repo.loadTrip(cancun.id))!;
+    expect(details.plansByDay.keys.map(details.dayNumber), [1, 3]);
+    expect(details.plansByDay.values.first.map((p) => p.title), [
+      'Hotel',
+      'Vuelo AM 524',
+    ]);
+
+    await repo.deletePlan(tour.id);
+    expect((await repo.loadTrip(cancun.id))!.plans, hasLength(2));
+    await repo.restorePlan(tour);
+    expect((await repo.loadTrip(cancun.id))!.plans, hasLength(3));
+
+    final suggested = await repo.addSuggestions(cancun.id, TripKind.beach);
+    expect(suggested, TripKind.beach.packing.length);
+    expect(await repo.addSuggestions(cancun.id, TripKind.beach), 0);
+    final towel = await repo.addPackingItem(cancun.id, 'Snorkel');
+    await repo.setPacked(towel.id, true);
+    details = (await repo.loadTrip(cancun.id))!;
+    expect(details.packed, 1);
+    expect(details.packing.last.label, 'Snorkel');
+    await repo.unpackAll(cancun.id);
+    expect((await repo.loadTrip(cancun.id))!.packed, 0);
+
+    final summaries = await repo.loadTrips();
+    expect(summaries.map((s) => s.trip.name), ['Oaxaca', 'Cancún']);
+    expect(summaries.last.plans, 3);
+    expect(summaries.last.packing, suggested + 1);
+    expect(await source.watchSavedCount().first, 2);
+
+    final file = await TransferService(source)
+        .export(temp, 'clave-segura', backup: true);
+    final result = await TransferService(target).import(file, 'clave-segura');
+    expect(result.tripsAdded, 2);
+    final copied = (await TripRepository(target).loadTrip(cancun.id))!;
+    expect(copied.plans.first.confirmation, 'HTL99');
+    expect(copied.packing, hasLength(suggested + 1));
+    final again = await TransferService(target).import(file, 'clave-segura');
+    expect(again.isEmpty, isTrue);
+
+    await repo.deleteTrip(cancun.id);
+    expect(await repo.loadTrip(cancun.id), isNull);
+    expect(await source.select(source.tripPlans).get(), isEmpty);
+    expect(await source.select(source.packingItems).get(), isEmpty);
   });
 
   testWidgets('Theme menu switches mode and remembers it', (tester) async {

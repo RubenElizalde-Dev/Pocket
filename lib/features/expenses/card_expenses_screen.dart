@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/pocket_database.dart';
 import '../../core/theme/pocket_colors.dart';
+import '../../core/widgets/empty_message.dart';
 import '../../core/utils/date_format.dart';
 import 'card_form_screen.dart';
 import 'card_style.dart';
@@ -177,7 +178,7 @@ class _CardExpensesScreenState extends State<CardExpensesScreen> {
                       deleteExpenseWithUndo(context, _repo, expense),
                 ),
               ] else
-                EmptyExpenses(
+                EmptyMessage(
                   icon: Icons.receipt_long_rounded,
                   title: 'Sin gastos en ${monthLabel(_month).toLowerCase()}',
                   body: 'Toca "Gasto" para registrar uno en esta tarjeta.',
