@@ -12,8 +12,12 @@ import 'package:pocket/core/net/icon_finder.dart';
 import 'package:pocket/core/security/app_lock.dart';
 import 'package:pocket/core/security/authenticator.dart';
 import 'package:pocket/core/storage/app_preferences.dart';
+import 'package:pocket/core/utils/money.dart';
 import 'package:pocket/core/utils/website_link.dart';
 import 'package:pocket/core/widgets/pocket_logo.dart';
+import 'package:pocket/features/expenses/card_style.dart';
+import 'package:pocket/features/expenses/expense_category.dart';
+import 'package:pocket/features/expenses/expense_repository.dart';
 import 'package:pocket/features/home/home_screen.dart';
 import 'package:pocket/features/passwords/password_category.dart';
 import 'package:pocket/features/passwords/password_entry.dart';
@@ -118,9 +122,10 @@ void main() {
     await tester.pumpWidget(_app(preferences));
     await _finishSplash(tester);
 
-    expect(HomeScreen.features, hasLength(2));
+    expect(HomeScreen.features, hasLength(3));
     expect(find.text('Contraseñas personales'), findsOneWidget);
     expect(find.text('Contraseñas de trabajo'), findsOneWidget);
+    expect(find.text('Gastos por tarjeta'), findsOneWidget);
 
     await tester.tap(find.text('Contraseñas personales'));
     await tester.pumpAndSettle();
@@ -706,6 +711,119 @@ void main() {
 
     expect(preferences.themeMode, ThemeMode.system);
     expect(_brightness(tester), Brightness.dark);
+  });
+
+  test('Card expenses add up by month with interest-free months', () async {
+    PocketDatabase memory() => PocketDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    final source = memory();
+    final target = memory();
+    final temp = Directory.systemTemp.createTempSync('pocket_expenses');
+    addTearDown(() async {
+      await source.close();
+      await target.close();
+      temp.deleteSync(recursive: true);
+    });
+
+    expect(parseMoney('1,234.5'), 123450);
+    expect(parseMoney('80'), 8000);
+    expect(parseMoney('12.345'), isNull);
+    expect(parseMoney('abc'), isNull);
+    expect(formatMoney(123450), '\$1,234.50');
+    expect(formatMoney(100000000, showCents: false), '\$1,000,000');
+    expect(ExpenseCategory.suggest('Súper Walmart'), ExpenseCategory.groceries);
+    expect(ExpenseCategory.suggest('Uber Eats cena'), ExpenseCategory.food);
+    expect(
+      ExpenseCategory.suggest('Uber al aeropuerto'),
+      ExpenseCategory.transport,
+    );
+    expect(
+      ExpenseCategory.suggest('Recibo de gas natural'),
+      ExpenseCategory.services,
+    );
+    expect(ExpenseCategory.suggest('xyz'), isNull);
+
+    final repo = ExpenseRepository(source);
+    final oro = await repo.saveCard(
+      name: 'Oro',
+      bank: 'BBVA',
+      lastDigits: '1234',
+      kind: CardKind.credit,
+      color: CardColor.gold,
+      cutoffDay: 31,
+      paymentDay: 20,
+      monthlyBudget: 500000,
+    );
+    final nu = await repo.saveCard(
+      name: 'Nu',
+      bank: '',
+      lastDigits: '',
+      kind: CardKind.debit,
+      color: CardColor.purple,
+    );
+    await repo.saveExpense(
+      cardId: oro.id,
+      amount: 100000,
+      description: 'Pantalla',
+      category: ExpenseCategory.shopping,
+      spentAt: DateTime(2026, 11, 20),
+      installments: 3,
+    );
+    await repo.saveExpense(
+      cardId: oro.id,
+      amount: 45050,
+      description: 'Súper',
+      category: ExpenseCategory.groceries,
+      spentAt: DateTime(2026, 12, 2),
+    );
+    final coffee = await repo.saveExpense(
+      cardId: nu.id,
+      amount: 6500,
+      description: 'Café',
+      category: ExpenseCategory.food,
+      spentAt: DateTime(2026, 12, 3),
+    );
+
+    final book = await repo.watchBook().first;
+    final nov = DateTime(2026, 11);
+    final dec = DateTime(2026, 12);
+    expect(book.total(nov), 33334);
+    expect(book.total(dec), 33333 + 45050 + 6500);
+    expect(book.total(DateTime(2027, 1)), 33333);
+    expect(book.total(DateTime(2027, 2)), 0);
+    expect(book.total(dec, cardId: oro.id), 33333 + 45050);
+    expect(book.pendingInstallments(dec), 33333);
+    expect(book.charges(dec, cardId: oro.id).last.number, 2);
+    expect(book.byCategory(dec).keys.first, ExpenseCategory.groceries);
+
+    expect(CardDates.next(31, DateTime(2027, 2, 10)), DateTime(2027, 2, 28));
+    expect(CardDates.daysUntil(20, DateTime(2026, 12, 13)), 7);
+    expect(CardDates.next(5, DateTime(2026, 12, 13)), DateTime(2027, 1, 5));
+
+    await repo.deleteExpense(coffee.id);
+    expect((await repo.load()).total(dec, cardId: nu.id), 0);
+    await repo.restoreExpense(coffee);
+    expect((await repo.load()).total(dec, cardId: nu.id), 6500);
+
+    final file = await TransferService(source)
+        .export(temp, 'clave-segura', backup: true);
+    final result = await TransferService(target).import(file, 'clave-segura');
+    expect(result.cardsAdded, 2);
+    expect(result.expensesAdded, 3);
+    final copied = await ExpenseRepository(target).load();
+    expect(copied.total(dec), book.total(dec));
+    expect(copied.card(oro.id)?.lastDigits, '1234');
+    final again = await TransferService(target).import(file, 'clave-segura');
+    expect(again.isEmpty, isTrue);
+
+    await repo.deleteCard(oro.id);
+    final left = await repo.load();
+    expect(left.cards.map((c) => c.name), ['Nu']);
+    expect(left.expenses.map((e) => e.description), ['Café']);
   });
 
   testWidgets('Theme menu switches mode and remembers it', (tester) async {

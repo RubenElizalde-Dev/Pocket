@@ -228,7 +228,7 @@ class _BackupScreenState extends State<BackupScreen> {
                 number: 2,
                 text:
                     'Haz un respaldo nuevo cada mes o después de guardar '
-                    'contraseñas importantes.',
+                    'datos importantes.',
               ),
               const PocketFileStep(
                 number: 3,
@@ -336,7 +336,7 @@ class _LastBackupCard extends StatelessWidget {
                 ),
                 Text(
                   last == null
-                      ? 'Si pierdes el celular, perderías tus contraseñas.'
+                      ? 'Si pierdes el celular, perderías tus datos.'
                       : overdue
                       ? 'Ya toca hacer otro para no perder lo nuevo.'
                       : days > 0

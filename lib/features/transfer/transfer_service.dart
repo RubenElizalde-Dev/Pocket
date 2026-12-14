@@ -14,10 +14,26 @@ class TransferException implements Exception {
 }
 
 class TransferResult {
-  const TransferResult({required this.added, required this.updated});
+  const TransferResult({
+    required this.added,
+    required this.updated,
+    this.cardsAdded = 0,
+    this.expensesAdded = 0,
+    this.expensesUpdated = 0,
+  });
 
   final int added;
   final int updated;
+  final int cardsAdded;
+  final int expensesAdded;
+  final int expensesUpdated;
+
+  bool get isEmpty =>
+      added == 0 &&
+      updated == 0 &&
+      cardsAdded == 0 &&
+      expensesAdded == 0 &&
+      expensesUpdated == 0;
 }
 
 class TransferService {
@@ -159,11 +175,79 @@ class TransferService {
             updateKind: UpdateKind.insert,
           );
         }
-        return TransferResult(added: added, updated: changed - added);
+        var cardsAdded = 0;
+        var expensesAdded = 0;
+        var expensesChanged = 0;
+        if (tables.contains('payment_cards')) {
+          cardsAdded = await _countNew('payment_cards');
+          await _merge('payment_cards', const [
+            'id',
+            'name',
+            'bank',
+            'last_digits',
+            'kind',
+            'color',
+            'cutoff_day',
+            'payment_day',
+            'monthly_budget',
+            'created_at',
+            'updated_at',
+          ], _db.paymentCards);
+        }
+        if (tables.contains('card_expenses')) {
+          expensesAdded = await _countNew('card_expenses');
+          expensesChanged = await _merge('card_expenses', const [
+            'id',
+            'card_id',
+            'amount',
+            'description',
+            'category',
+            'spent_at',
+            'installments',
+            'notes',
+            'created_at',
+            'updated_at',
+          ], _db.cardExpenses);
+        }
+        return TransferResult(
+          added: added,
+          updated: changed - added,
+          cardsAdded: cardsAdded,
+          expensesAdded: expensesAdded,
+          expensesUpdated: expensesChanged - expensesAdded,
+        );
       });
     } finally {
       await _detach();
     }
+  }
+
+  Future<int> _countNew(String table) => _db
+      .customSelect(
+        'SELECT count(*) AS c FROM transfer.$table t '
+        'WHERE NOT EXISTS (SELECT 1 FROM main.$table m WHERE m.id = t.id)',
+      )
+      .map((row) => row.read<int>('c'))
+      .getSingle();
+
+  Future<int> _merge(
+    String table,
+    List<String> columns,
+    TableInfo<Table, dynamic> target,
+  ) {
+    final list = columns.join(', ');
+    final updates = columns
+        .where((c) => c != 'id' && c != 'created_at')
+        .map((c) => '$c = excluded.$c')
+        .join(', ');
+    return _db.customUpdate(
+      'INSERT INTO main.$table ($list) '
+      'SELECT $list FROM transfer.$table WHERE true '
+      'ON CONFLICT(id) DO UPDATE SET $updates '
+      'WHERE excluded.updated_at > main.$table.updated_at',
+      updates: {target},
+      updateKind: UpdateKind.update,
+    );
   }
 
   Future<void> _attach(File file, String password) => _db.customStatement(

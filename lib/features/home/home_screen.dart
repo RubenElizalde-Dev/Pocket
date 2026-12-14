@@ -7,6 +7,8 @@ import '../../core/utils/date_format.dart';
 import '../../core/widgets/pocket_logo.dart';
 import '../../core/database/database_scope.dart';
 import '../../core/storage/app_preferences.dart';
+import '../expenses/expense_repository.dart';
+import '../expenses/expenses_screen.dart';
 import '../passwords/password_repository.dart';
 import '../passwords/password_vault.dart';
 import '../transfer/backup_screen.dart';
@@ -27,6 +29,12 @@ class HomeScreen extends StatefulWidget {
         description: vault.description,
         builder: (_) => PasswordsScreen(vault: vault),
       ),
+    HomeFeature(
+      icon: Icons.credit_card_rounded,
+      title: 'Gastos por tarjeta',
+      description: 'Lo que llevas gastado este mes en cada tarjeta.',
+      builder: (_) => const ExpensesScreen(),
+    ),
   ];
 
   static String greetingFor(DateTime time) {
@@ -43,11 +51,14 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String _message = HomeMessages.pick();
   Stream<int>? _saved;
+  Stream<int>? _cards;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _saved ??= PasswordRepository.watchActiveCount(DatabaseScope.of(context));
+    final database = DatabaseScope.of(context);
+    _saved ??= PasswordRepository.watchActiveCount(database);
+    _cards ??= ExpenseRepository.watchCardCount(database);
   }
 
   Future<void> _snoozeBackup() async {
@@ -86,21 +97,24 @@ class _HomeScreenState extends State<HomeScreen> {
           SliverToBoxAdapter(
             child: StreamBuilder<int>(
               stream: _saved,
-              builder: (context, saved) {
-                final preferences = PreferencesScope.of(context);
-                if ((saved.data ?? 0) == 0 ||
-                    !preferences.backupReminderDue()) {
-                  return const SizedBox.shrink();
-                }
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                  child: _BackupReminder(
-                    lastBackup: preferences.lastBackupAt,
-                    onBackup: () => _open((_) => const BackupScreen()),
-                    onLater: _snoozeBackup,
-                  ),
-                );
-              },
+              builder: (context, saved) => StreamBuilder<int>(
+                stream: _cards,
+                builder: (context, cards) {
+                  final preferences = PreferencesScope.of(context);
+                  if ((saved.data ?? 0) + (cards.data ?? 0) == 0 ||
+                      !preferences.backupReminderDue()) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                    child: _BackupReminder(
+                      lastBackup: preferences.lastBackupAt,
+                      onBackup: () => _open((_) => const BackupScreen()),
+                      onLater: _snoozeBackup,
+                    ),
+                  );
+                },
+              ),
             ),
           ),
           SliverPadding(
@@ -313,7 +327,7 @@ class _BackupReminder extends StatelessWidget {
                     Text(
                       last == null
                           ? 'Aún no tienes ninguno. Si pierdes el celular, '
-                                'perderías tus contraseñas.'
+                                'perderías tus datos.'
                           : 'El último fue ${formatRelative(last)}. Guarda '
                                 'uno nuevo en tu computadora o una USB.',
                       style: textTheme.bodySmall?.copyWith(

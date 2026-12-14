@@ -5,6 +5,8 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../features/expenses/card_style.dart';
+import '../../features/expenses/expense_category.dart';
 import '../../features/passwords/password_category.dart';
 import '../../features/passwords/password_entry.dart';
 import '../../features/passwords/password_vault.dart';
@@ -49,7 +51,45 @@ class PasswordHistory extends Table {
   DateTimeColumn get changedAt => dateTime()();
 }
 
-@DriftDatabase(tables: [PersonalPasswords, PasswordHistory])
+@DataClassName('PaymentCard')
+class PaymentCards extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get bank => text().withDefault(const Constant(''))();
+  TextColumn get lastDigits => text().withDefault(const Constant(''))();
+  TextColumn get kind => textEnum<CardKind>()();
+  TextColumn get color => textEnum<CardColor>()();
+  IntColumn get cutoffDay => integer().nullable()();
+  IntColumn get paymentDay => integer().nullable()();
+  IntColumn get monthlyBudget => integer().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('CardExpense')
+@TableIndex(name: 'card_expenses_card', columns: {#cardId, #spentAt})
+class CardExpenses extends Table {
+  TextColumn get id => text()();
+  TextColumn get cardId => text()();
+  IntColumn get amount => integer()();
+  TextColumn get description => text()();
+  TextColumn get category => textEnum<ExpenseCategory>()();
+  DateTimeColumn get spentAt => dateTime()();
+  IntColumn get installments => integer().withDefault(const Constant(1))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(
+  tables: [PersonalPasswords, PasswordHistory, PaymentCards, CardExpenses],
+)
 class PocketDatabase extends _$PocketDatabase {
   PocketDatabase(super.e);
 
@@ -77,7 +117,7 @@ class PocketDatabase extends _$PocketDatabase {
   static const fileName = 'pocket.db';
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -101,6 +141,11 @@ class PocketDatabase extends _$PocketDatabase {
       }
       if (from < 6) {
         await m.addColumn(personalPasswords, personalPasswords.vault);
+      }
+      if (from < 7) {
+        await m.createTable(paymentCards);
+        await m.createTable(cardExpenses);
+        await m.createIndex(cardExpensesCard);
       }
     },
   );

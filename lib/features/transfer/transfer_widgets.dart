@@ -4,13 +4,22 @@ import '../../core/theme/pocket_colors.dart';
 import 'transfer_service.dart';
 
 String transferSummary(TransferResult result) {
-  if (result.added == 0 && result.updated == 0) {
+  if (result.isEmpty) {
     return 'Ya tenías todo: no había nada nuevo en el archivo.';
   }
-  String plural(int n) => n == 1 ? '$n contraseña' : '$n contraseñas';
+  String count(int n, String one, String many) =>
+      n == 1 ? '$n $one' : '$n $many';
+  String passwords(int n) => count(n, 'contraseña', 'contraseñas');
+  String expenses(int n) => count(n, 'gasto', 'gastos');
   final parts = [
-    if (result.added > 0) 'Se agregaron ${plural(result.added)}.',
-    if (result.updated > 0) 'Se actualizaron ${plural(result.updated)}.',
+    if (result.added > 0) 'Se agregaron ${passwords(result.added)}.',
+    if (result.updated > 0) 'Se actualizaron ${passwords(result.updated)}.',
+    if (result.cardsAdded > 0)
+      'Se agregaron ${count(result.cardsAdded, 'tarjeta', 'tarjetas')}.',
+    if (result.expensesAdded > 0)
+      'Se agregaron ${expenses(result.expensesAdded)}.',
+    if (result.expensesUpdated > 0)
+      'Se actualizaron ${expenses(result.expensesUpdated)}.',
   ];
   return parts.join(' ');
 }
