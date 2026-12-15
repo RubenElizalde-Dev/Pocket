@@ -12,6 +12,7 @@ import '../../features/passwords/password_entry.dart';
 import '../../features/passwords/password_vault.dart';
 import '../../features/reminders/reminder_style.dart';
 import '../../features/trips/trip_style.dart';
+import '../platform/device_channel.dart';
 import '../storage/secure_store.dart';
 
 part 'pocket_database.g.dart';
@@ -176,6 +177,7 @@ class PocketDatabase extends _$PocketDatabase {
       LazyDatabase(() async {
         final key = await store.databaseKey();
         final directory = await getApplicationSupportDirectory();
+        await DeviceChannel.excludeFromBackup(directory.path);
         final file = File(p.join(directory.path, fileName));
         return NativeDatabase.createInBackground(
           file,

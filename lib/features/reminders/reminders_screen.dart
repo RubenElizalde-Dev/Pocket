@@ -154,7 +154,9 @@ class _RemindersScreenState extends State<RemindersScreen>
     if (access == NotificationAccess.denied) {
       final granted = await ReminderNotifications.instance.requestPermission();
       if (!granted && mounted) {
-        _toast('Actívalas en Ajustes › Apps › Pocket › Notificaciones');
+        _toast(
+          'Actívalas en los ajustes del celular, en Pocket › Notificaciones',
+        );
       }
     } else {
       await ReminderNotifications.instance.requestExact();
@@ -186,23 +188,24 @@ class _RemindersScreenState extends State<RemindersScreen>
           appBar: AppBar(
             title: const Text('Recordatorios'),
             actions: [
-              PopupMenuButton<bool>(
-                tooltip: 'Más opciones',
-                onSelected: _setLockScreenText,
-                itemBuilder: (context) {
-                  final show = PreferencesScope.of(context)
-                      .reminderTextOnLockScreen;
-                  return [
-                    CheckedPopupMenuItem(
-                      value: !show,
-                      checked: show,
-                      child: const Text(
-                        'Ver el texto con el celular bloqueado',
+              if (ReminderNotifications.instance.canHideOnLockScreen)
+                PopupMenuButton<bool>(
+                  tooltip: 'Más opciones',
+                  onSelected: _setLockScreenText,
+                  itemBuilder: (context) {
+                    final show = PreferencesScope.of(context)
+                        .reminderTextOnLockScreen;
+                    return [
+                      CheckedPopupMenuItem(
+                        value: !show,
+                        checked: show,
+                        child: const Text(
+                          'Ver el texto con el celular bloqueado',
+                        ),
                       ),
-                    ),
-                  ];
-                },
-              ),
+                    ];
+                  },
+                ),
             ],
           ),
           floatingActionButton: hasAny

@@ -21,6 +21,8 @@ class ReminderNotifications {
 
   bool showOnLockScreen = true;
 
+  bool get canHideOnLockScreen => false;
+
   factory ReminderNotifications.disabled() => ReminderNotifications._();
 
   factory ReminderNotifications.device() => _DeviceNotifications();
@@ -38,6 +40,9 @@ class ReminderNotifications {
 
 class _DeviceNotifications extends ReminderNotifications {
   _DeviceNotifications() : super._();
+
+  @override
+  bool get canHideOnLockScreen => Platform.isAndroid;
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
@@ -115,7 +120,10 @@ class _DeviceNotifications extends ReminderNotifications {
   Future<void> _sync(List<Reminder> reminders) async {
     await init();
     await _plugin.cancelAllPendingNotifications();
-    final alerts = ReminderSchedule.alerts(reminders);
+    final alerts = ReminderSchedule.alerts(
+      reminders,
+      limit: Platform.isIOS ? 60 : 300,
+    );
     if (alerts.isEmpty) return;
     final exact = Platform.isAndroid
         ? (await _android?.canScheduleExactNotifications() ?? false)
