@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
@@ -14,6 +17,24 @@ class PocketLogo extends StatelessWidget {
       child: const CustomPaint(painter: _BackpackPainter()),
     );
   }
+}
+
+Future<Uint8List> pocketLogoPng(int size) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  final side = size.toDouble();
+  canvas.drawCircle(
+    Offset(side / 2, side / 2),
+    side / 2,
+    Paint()..color = AppColors.cream,
+  );
+  final logo = side * 0.74;
+  canvas.translate((side - logo) / 2, (side - logo) / 2);
+  const _BackpackPainter().paint(canvas, Size.square(logo));
+  final image = await recorder.endRecording().toImage(size, size);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
 }
 
 class _BackpackPainter extends CustomPainter {

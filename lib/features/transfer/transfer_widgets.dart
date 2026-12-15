@@ -24,6 +24,12 @@ String transferSummary(TransferResult result) {
       'Se agregaron ${count(result.tripsAdded, 'viaje', 'viajes')}.',
     if (result.tripsUpdated > 0)
       'Se actualizaron ${count(result.tripsUpdated, 'viaje', 'viajes')}.',
+    if (result.remindersAdded > 0)
+      'Se agregaron '
+          '${count(result.remindersAdded, 'recordatorio', 'recordatorios')}.',
+    if (result.remindersUpdated > 0)
+      'Se actualizaron '
+          '${count(result.remindersUpdated, 'recordatorio', 'recordatorios')}.',
   ];
   return parts.join(' ');
 }

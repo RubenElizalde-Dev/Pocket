@@ -3805,6 +3805,717 @@ class PackingItemsCompanion extends UpdateCompanion<PackingItem> {
   }
 }
 
+class $RemindersTable extends Reminders
+    with TableInfo<$RemindersTable, Reminder> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RemindersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ReminderKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ReminderKind>($RemindersTable.$converterkind);
+  static const VerificationMeta _startsAtMeta = const VerificationMeta(
+    'startsAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startsAt = GeneratedColumn<DateTime>(
+    'starts_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ReminderRepeat, String> repeat =
+      GeneratedColumn<String>(
+        'repeat',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ReminderRepeat>($RemindersTable.$converterrepeat);
+  static const VerificationMeta _advanceDaysMeta = const VerificationMeta(
+    'advanceDays',
+  );
+  @override
+  late final GeneratedColumn<String> advanceDays = GeneratedColumn<String>(
+    'advance_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('0'),
+  );
+  static const VerificationMeta _knowsYearMeta = const VerificationMeta(
+    'knowsYear',
+  );
+  @override
+  late final GeneratedColumn<bool> knowsYear = GeneratedColumn<bool>(
+    'knows_year',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("knows_year" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _doneAtMeta = const VerificationMeta('doneAt');
+  @override
+  late final GeneratedColumn<DateTime> doneAt = GeneratedColumn<DateTime>(
+    'done_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    kind,
+    startsAt,
+    repeat,
+    advanceDays,
+    knowsYear,
+    enabled,
+    doneAt,
+    notes,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reminders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Reminder> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('starts_at')) {
+      context.handle(
+        _startsAtMeta,
+        startsAt.isAcceptableOrUnknown(data['starts_at']!, _startsAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startsAtMeta);
+    }
+    if (data.containsKey('advance_days')) {
+      context.handle(
+        _advanceDaysMeta,
+        advanceDays.isAcceptableOrUnknown(
+          data['advance_days']!,
+          _advanceDaysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('knows_year')) {
+      context.handle(
+        _knowsYearMeta,
+        knowsYear.isAcceptableOrUnknown(data['knows_year']!, _knowsYearMeta),
+      );
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    }
+    if (data.containsKey('done_at')) {
+      context.handle(
+        _doneAtMeta,
+        doneAt.isAcceptableOrUnknown(data['done_at']!, _doneAtMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Reminder map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Reminder(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      kind: $RemindersTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      startsAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}starts_at'],
+      )!,
+      repeat: $RemindersTable.$converterrepeat.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}repeat'],
+        )!,
+      ),
+      advanceDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}advance_days'],
+      )!,
+      knowsYear: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}knows_year'],
+      )!,
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enabled'],
+      )!,
+      doneAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}done_at'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $RemindersTable createAlias(String alias) {
+    return $RemindersTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ReminderKind, String, String> $converterkind =
+      const EnumNameConverter<ReminderKind>(ReminderKind.values);
+  static JsonTypeConverter2<ReminderRepeat, String, String> $converterrepeat =
+      const EnumNameConverter<ReminderRepeat>(ReminderRepeat.values);
+}
+
+class Reminder extends DataClass implements Insertable<Reminder> {
+  final String id;
+  final String title;
+  final ReminderKind kind;
+  final DateTime startsAt;
+  final ReminderRepeat repeat;
+  final String advanceDays;
+  final bool knowsYear;
+  final bool enabled;
+  final DateTime? doneAt;
+  final String notes;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const Reminder({
+    required this.id,
+    required this.title,
+    required this.kind,
+    required this.startsAt,
+    required this.repeat,
+    required this.advanceDays,
+    required this.knowsYear,
+    required this.enabled,
+    this.doneAt,
+    required this.notes,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['title'] = Variable<String>(title);
+    {
+      map['kind'] = Variable<String>(
+        $RemindersTable.$converterkind.toSql(kind),
+      );
+    }
+    map['starts_at'] = Variable<DateTime>(startsAt);
+    {
+      map['repeat'] = Variable<String>(
+        $RemindersTable.$converterrepeat.toSql(repeat),
+      );
+    }
+    map['advance_days'] = Variable<String>(advanceDays);
+    map['knows_year'] = Variable<bool>(knowsYear);
+    map['enabled'] = Variable<bool>(enabled);
+    if (!nullToAbsent || doneAt != null) {
+      map['done_at'] = Variable<DateTime>(doneAt);
+    }
+    map['notes'] = Variable<String>(notes);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  RemindersCompanion toCompanion(bool nullToAbsent) {
+    return RemindersCompanion(
+      id: Value(id),
+      title: Value(title),
+      kind: Value(kind),
+      startsAt: Value(startsAt),
+      repeat: Value(repeat),
+      advanceDays: Value(advanceDays),
+      knowsYear: Value(knowsYear),
+      enabled: Value(enabled),
+      doneAt: doneAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(doneAt),
+      notes: Value(notes),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Reminder.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Reminder(
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      kind: $RemindersTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      startsAt: serializer.fromJson<DateTime>(json['startsAt']),
+      repeat: $RemindersTable.$converterrepeat.fromJson(
+        serializer.fromJson<String>(json['repeat']),
+      ),
+      advanceDays: serializer.fromJson<String>(json['advanceDays']),
+      knowsYear: serializer.fromJson<bool>(json['knowsYear']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
+      doneAt: serializer.fromJson<DateTime?>(json['doneAt']),
+      notes: serializer.fromJson<String>(json['notes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String>(title),
+      'kind': serializer.toJson<String>(
+        $RemindersTable.$converterkind.toJson(kind),
+      ),
+      'startsAt': serializer.toJson<DateTime>(startsAt),
+      'repeat': serializer.toJson<String>(
+        $RemindersTable.$converterrepeat.toJson(repeat),
+      ),
+      'advanceDays': serializer.toJson<String>(advanceDays),
+      'knowsYear': serializer.toJson<bool>(knowsYear),
+      'enabled': serializer.toJson<bool>(enabled),
+      'doneAt': serializer.toJson<DateTime?>(doneAt),
+      'notes': serializer.toJson<String>(notes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  Reminder copyWith({
+    String? id,
+    String? title,
+    ReminderKind? kind,
+    DateTime? startsAt,
+    ReminderRepeat? repeat,
+    String? advanceDays,
+    bool? knowsYear,
+    bool? enabled,
+    Value<DateTime?> doneAt = const Value.absent(),
+    String? notes,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => Reminder(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    kind: kind ?? this.kind,
+    startsAt: startsAt ?? this.startsAt,
+    repeat: repeat ?? this.repeat,
+    advanceDays: advanceDays ?? this.advanceDays,
+    knowsYear: knowsYear ?? this.knowsYear,
+    enabled: enabled ?? this.enabled,
+    doneAt: doneAt.present ? doneAt.value : this.doneAt,
+    notes: notes ?? this.notes,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  Reminder copyWithCompanion(RemindersCompanion data) {
+    return Reminder(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      startsAt: data.startsAt.present ? data.startsAt.value : this.startsAt,
+      repeat: data.repeat.present ? data.repeat.value : this.repeat,
+      advanceDays: data.advanceDays.present
+          ? data.advanceDays.value
+          : this.advanceDays,
+      knowsYear: data.knowsYear.present ? data.knowsYear.value : this.knowsYear,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      doneAt: data.doneAt.present ? data.doneAt.value : this.doneAt,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Reminder(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('kind: $kind, ')
+          ..write('startsAt: $startsAt, ')
+          ..write('repeat: $repeat, ')
+          ..write('advanceDays: $advanceDays, ')
+          ..write('knowsYear: $knowsYear, ')
+          ..write('enabled: $enabled, ')
+          ..write('doneAt: $doneAt, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    kind,
+    startsAt,
+    repeat,
+    advanceDays,
+    knowsYear,
+    enabled,
+    doneAt,
+    notes,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Reminder &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.kind == this.kind &&
+          other.startsAt == this.startsAt &&
+          other.repeat == this.repeat &&
+          other.advanceDays == this.advanceDays &&
+          other.knowsYear == this.knowsYear &&
+          other.enabled == this.enabled &&
+          other.doneAt == this.doneAt &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class RemindersCompanion extends UpdateCompanion<Reminder> {
+  final Value<String> id;
+  final Value<String> title;
+  final Value<ReminderKind> kind;
+  final Value<DateTime> startsAt;
+  final Value<ReminderRepeat> repeat;
+  final Value<String> advanceDays;
+  final Value<bool> knowsYear;
+  final Value<bool> enabled;
+  final Value<DateTime?> doneAt;
+  final Value<String> notes;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const RemindersCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.startsAt = const Value.absent(),
+    this.repeat = const Value.absent(),
+    this.advanceDays = const Value.absent(),
+    this.knowsYear = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.doneAt = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RemindersCompanion.insert({
+    required String id,
+    required String title,
+    required ReminderKind kind,
+    required DateTime startsAt,
+    required ReminderRepeat repeat,
+    this.advanceDays = const Value.absent(),
+    this.knowsYear = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.doneAt = const Value.absent(),
+    this.notes = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       title = Value(title),
+       kind = Value(kind),
+       startsAt = Value(startsAt),
+       repeat = Value(repeat),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<Reminder> custom({
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? kind,
+    Expression<DateTime>? startsAt,
+    Expression<String>? repeat,
+    Expression<String>? advanceDays,
+    Expression<bool>? knowsYear,
+    Expression<bool>? enabled,
+    Expression<DateTime>? doneAt,
+    Expression<String>? notes,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (kind != null) 'kind': kind,
+      if (startsAt != null) 'starts_at': startsAt,
+      if (repeat != null) 'repeat': repeat,
+      if (advanceDays != null) 'advance_days': advanceDays,
+      if (knowsYear != null) 'knows_year': knowsYear,
+      if (enabled != null) 'enabled': enabled,
+      if (doneAt != null) 'done_at': doneAt,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RemindersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? title,
+    Value<ReminderKind>? kind,
+    Value<DateTime>? startsAt,
+    Value<ReminderRepeat>? repeat,
+    Value<String>? advanceDays,
+    Value<bool>? knowsYear,
+    Value<bool>? enabled,
+    Value<DateTime?>? doneAt,
+    Value<String>? notes,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return RemindersCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      kind: kind ?? this.kind,
+      startsAt: startsAt ?? this.startsAt,
+      repeat: repeat ?? this.repeat,
+      advanceDays: advanceDays ?? this.advanceDays,
+      knowsYear: knowsYear ?? this.knowsYear,
+      enabled: enabled ?? this.enabled,
+      doneAt: doneAt ?? this.doneAt,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $RemindersTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (startsAt.present) {
+      map['starts_at'] = Variable<DateTime>(startsAt.value);
+    }
+    if (repeat.present) {
+      map['repeat'] = Variable<String>(
+        $RemindersTable.$converterrepeat.toSql(repeat.value),
+      );
+    }
+    if (advanceDays.present) {
+      map['advance_days'] = Variable<String>(advanceDays.value);
+    }
+    if (knowsYear.present) {
+      map['knows_year'] = Variable<bool>(knowsYear.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
+    }
+    if (doneAt.present) {
+      map['done_at'] = Variable<DateTime>(doneAt.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RemindersCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('kind: $kind, ')
+          ..write('startsAt: $startsAt, ')
+          ..write('repeat: $repeat, ')
+          ..write('advanceDays: $advanceDays, ')
+          ..write('knowsYear: $knowsYear, ')
+          ..write('enabled: $enabled, ')
+          ..write('doneAt: $doneAt, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$PocketDatabase extends GeneratedDatabase {
   _$PocketDatabase(QueryExecutor e) : super(e);
   $PocketDatabaseManager get managers => $PocketDatabaseManager(this);
@@ -3818,6 +4529,7 @@ abstract class _$PocketDatabase extends GeneratedDatabase {
   late final $TripsTable trips = $TripsTable(this);
   late final $TripPlansTable tripPlans = $TripPlansTable(this);
   late final $PackingItemsTable packingItems = $PackingItemsTable(this);
+  late final $RemindersTable reminders = $RemindersTable(this);
   late final Index personalPasswordsTitle = Index(
     'personal_passwords_title',
     'CREATE INDEX personal_passwords_title ON personal_passwords (title)',
@@ -3850,6 +4562,7 @@ abstract class _$PocketDatabase extends GeneratedDatabase {
     trips,
     tripPlans,
     packingItems,
+    reminders,
     personalPasswordsTitle,
     passwordHistoryEntry,
     cardExpensesCard,
@@ -5932,6 +6645,347 @@ typedef $$PackingItemsTableProcessedTableManager =
       PackingItem,
       PrefetchHooks Function()
     >;
+typedef $$RemindersTableCreateCompanionBuilder = RemindersCompanion Function({
+  required String id,
+  required String title,
+  required ReminderKind kind,
+  required DateTime startsAt,
+  required ReminderRepeat repeat,
+  Value<String> advanceDays,
+  Value<bool> knowsYear,
+  Value<bool> enabled,
+  Value<DateTime?> doneAt,
+  Value<String> notes,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
+  Value<String> id,
+  Value<String> title,
+  Value<ReminderKind> kind,
+  Value<DateTime> startsAt,
+  Value<ReminderRepeat> repeat,
+  Value<String> advanceDays,
+  Value<bool> knowsYear,
+  Value<bool> enabled,
+  Value<DateTime?> doneAt,
+  Value<String> notes,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$RemindersTableFilterComposer
+    extends Composer<_$PocketDatabase, $RemindersTable> {
+  $$RemindersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ReminderKind, ReminderKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<DateTime> get startsAt => $composableBuilder(
+    column: $table.startsAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ReminderRepeat, ReminderRepeat, String>
+  get repeat => $composableBuilder(
+    column: $table.repeat,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get advanceDays => $composableBuilder(
+    column: $table.advanceDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get knowsYear => $composableBuilder(
+    column: $table.knowsYear,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get doneAt => $composableBuilder(
+    column: $table.doneAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RemindersTableOrderingComposer
+    extends Composer<_$PocketDatabase, $RemindersTable> {
+  $$RemindersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startsAt => $composableBuilder(
+    column: $table.startsAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get repeat => $composableBuilder(
+    column: $table.repeat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get advanceDays => $composableBuilder(
+    column: $table.advanceDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get knowsYear => $composableBuilder(
+    column: $table.knowsYear,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get doneAt => $composableBuilder(
+    column: $table.doneAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RemindersTableAnnotationComposer
+    extends Composer<_$PocketDatabase, $RemindersTable> {
+  $$RemindersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ReminderKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startsAt =>
+      $composableBuilder(column: $table.startsAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ReminderRepeat, String> get repeat =>
+      $composableBuilder(column: $table.repeat, builder: (column) => column);
+
+  GeneratedColumn<String> get advanceDays => $composableBuilder(
+    column: $table.advanceDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get knowsYear =>
+      $composableBuilder(column: $table.knowsYear, builder: (column) => column);
+
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get doneAt =>
+      $composableBuilder(column: $table.doneAt, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$RemindersTableTableManager
+    extends
+        RootTableManager<
+          _$PocketDatabase,
+          $RemindersTable,
+          Reminder,
+          $$RemindersTableFilterComposer,
+          $$RemindersTableOrderingComposer,
+          $$RemindersTableAnnotationComposer,
+          $$RemindersTableCreateCompanionBuilder,
+          $$RemindersTableUpdateCompanionBuilder,
+          (
+            Reminder,
+            BaseReferences<_$PocketDatabase, $RemindersTable, Reminder>,
+          ),
+          Reminder,
+          PrefetchHooks Function()
+        > {
+  $$RemindersTableTableManager(_$PocketDatabase db, $RemindersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RemindersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RemindersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RemindersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<ReminderKind> kind = const Value.absent(),
+                Value<DateTime> startsAt = const Value.absent(),
+                Value<ReminderRepeat> repeat = const Value.absent(),
+                Value<String> advanceDays = const Value.absent(),
+                Value<bool> knowsYear = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<DateTime?> doneAt = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RemindersCompanion(
+                id: id,
+                title: title,
+                kind: kind,
+                startsAt: startsAt,
+                repeat: repeat,
+                advanceDays: advanceDays,
+                knowsYear: knowsYear,
+                enabled: enabled,
+                doneAt: doneAt,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String title,
+                required ReminderKind kind,
+                required DateTime startsAt,
+                required ReminderRepeat repeat,
+                Value<String> advanceDays = const Value.absent(),
+                Value<bool> knowsYear = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<DateTime?> doneAt = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => RemindersCompanion.insert(
+                id: id,
+                title: title,
+                kind: kind,
+                startsAt: startsAt,
+                repeat: repeat,
+                advanceDays: advanceDays,
+                knowsYear: knowsYear,
+                enabled: enabled,
+                doneAt: doneAt,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RemindersTable, Reminder>(table),
+                  BaseReferences<_$PocketDatabase, $RemindersTable, Reminder>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RemindersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PocketDatabase,
+      $RemindersTable,
+      Reminder,
+      $$RemindersTableFilterComposer,
+      $$RemindersTableOrderingComposer,
+      $$RemindersTableAnnotationComposer,
+      $$RemindersTableCreateCompanionBuilder,
+      $$RemindersTableUpdateCompanionBuilder,
+      (Reminder, BaseReferences<_$PocketDatabase, $RemindersTable, Reminder>),
+      Reminder,
+      PrefetchHooks Function()
+    >;
 
 class $PocketDatabaseManager {
   final _$PocketDatabase _db;
@@ -5950,4 +7004,6 @@ class $PocketDatabaseManager {
       $$TripPlansTableTableManager(_db, _db.tripPlans);
   $$PackingItemsTableTableManager get packingItems =>
       $$PackingItemsTableTableManager(_db, _db.packingItems);
+  $$RemindersTableTableManager get reminders =>
+      $$RemindersTableTableManager(_db, _db.reminders);
 }

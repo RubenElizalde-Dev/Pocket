@@ -9,6 +9,7 @@ import '../../core/database/database_scope.dart';
 import '../../core/storage/app_preferences.dart';
 import '../expenses/expenses_screen.dart';
 import '../passwords/password_vault.dart';
+import '../reminders/reminders_screen.dart';
 import '../transfer/backup_screen.dart';
 import '../passwords/passwords_screen.dart';
 import '../transfer/transfer_screen.dart';
@@ -39,6 +40,12 @@ class HomeScreen extends StatefulWidget {
       title: 'Próximos viajes',
       description: 'Cuenta regresiva, itinerario y lista de maleta.',
       builder: (_) => const TripsScreen(),
+    ),
+    HomeFeature(
+      icon: Icons.notifications_active_rounded,
+      title: 'Recordatorios',
+      description: 'Cumpleaños, pagos y pendientes con aviso a tiempo.',
+      builder: (_) => const RemindersScreen(),
     ),
   ];
 

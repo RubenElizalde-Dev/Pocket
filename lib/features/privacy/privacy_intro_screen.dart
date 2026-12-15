@@ -130,8 +130,8 @@ class _PrivacyContent extends StatelessWidget {
           icon: Icons.smartphone_outlined,
           title: 'Todo vive en tu celular',
           body:
-              'Tus contraseñas, gastos y viajes se guardan solo en este '
-              'dispositivo.',
+              'Tus contraseñas, gastos, viajes y recordatorios se guardan solo '
+              'en este dispositivo.',
         ),
         const _PrivacyPoint(
           icon: Icons.lock_outline_rounded,

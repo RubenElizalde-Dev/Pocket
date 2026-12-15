@@ -22,6 +22,8 @@ class TransferResult {
     this.expensesUpdated = 0,
     this.tripsAdded = 0,
     this.tripsUpdated = 0,
+    this.remindersAdded = 0,
+    this.remindersUpdated = 0,
   });
 
   final int added;
@@ -31,6 +33,8 @@ class TransferResult {
   final int expensesUpdated;
   final int tripsAdded;
   final int tripsUpdated;
+  final int remindersAdded;
+  final int remindersUpdated;
 
   bool get isEmpty =>
       added == 0 &&
@@ -39,7 +43,9 @@ class TransferResult {
       expensesAdded == 0 &&
       expensesUpdated == 0 &&
       tripsAdded == 0 &&
-      tripsUpdated == 0;
+      tripsUpdated == 0 &&
+      remindersAdded == 0 &&
+      remindersUpdated == 0;
 }
 
 class TransferService {
@@ -255,6 +261,25 @@ class TransferService {
             'updated_at',
           ], _db.packingItems);
         }
+        var remindersAdded = 0;
+        var remindersChanged = 0;
+        if (tables.contains('reminders')) {
+          remindersAdded = await _countNew('reminders');
+          remindersChanged = await _merge('reminders', const [
+            'id',
+            'title',
+            'kind',
+            'starts_at',
+            'repeat',
+            'advance_days',
+            'knows_year',
+            'enabled',
+            'done_at',
+            'notes',
+            'created_at',
+            'updated_at',
+          ], _db.reminders);
+        }
         return TransferResult(
           added: added,
           updated: changed - added,
@@ -263,6 +288,8 @@ class TransferService {
           expensesUpdated: expensesChanged - expensesAdded,
           tripsAdded: tripsAdded,
           tripsUpdated: tripsChanged - tripsAdded,
+          remindersAdded: remindersAdded,
+          remindersUpdated: remindersChanged - remindersAdded,
         );
       });
     } finally {

@@ -10,6 +10,7 @@ import '../../features/expenses/expense_category.dart';
 import '../../features/passwords/password_category.dart';
 import '../../features/passwords/password_entry.dart';
 import '../../features/passwords/password_vault.dart';
+import '../../features/reminders/reminder_style.dart';
 import '../../features/trips/trip_style.dart';
 import '../storage/secure_store.dart';
 
@@ -136,6 +137,25 @@ class PackingItems extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@DataClassName('Reminder')
+class Reminders extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+  TextColumn get kind => textEnum<ReminderKind>()();
+  DateTimeColumn get startsAt => dateTime()();
+  TextColumn get repeat => textEnum<ReminderRepeat>()();
+  TextColumn get advanceDays => text().withDefault(const Constant('0'))();
+  BoolColumn get knowsYear => boolean().withDefault(const Constant(true))();
+  BoolColumn get enabled => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get doneAt => dateTime().nullable()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     PersonalPasswords,
@@ -145,6 +165,7 @@ class PackingItems extends Table {
     Trips,
     TripPlans,
     PackingItems,
+    Reminders,
   ],
 )
 class PocketDatabase extends _$PocketDatabase {
@@ -176,12 +197,12 @@ class PocketDatabase extends _$PocketDatabase {
   Stream<int> watchSavedCount() => customSelect(
     'SELECT (SELECT count(*) FROM personal_passwords '
     'WHERE deleted_at IS NULL) + (SELECT count(*) FROM payment_cards) + '
-    '(SELECT count(*) FROM trips) AS c',
-    readsFrom: {personalPasswords, paymentCards, trips},
+    '(SELECT count(*) FROM trips) + (SELECT count(*) FROM reminders) AS c',
+    readsFrom: {personalPasswords, paymentCards, trips, reminders},
   ).map((row) => row.read<int>('c')).watchSingle();
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -217,6 +238,9 @@ class PocketDatabase extends _$PocketDatabase {
         await m.createTable(packingItems);
         await m.createIndex(tripPlansTrip);
         await m.createIndex(packingItemsTrip);
+      }
+      if (from < 9) {
+        await m.createTable(reminders);
       }
     },
   );

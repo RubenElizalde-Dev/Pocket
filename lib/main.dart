@@ -11,11 +11,14 @@ import 'core/storage/app_preferences.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/passwords/password_repository.dart';
+import 'features/reminders/reminder_notifications.dart';
 import 'features/splash/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final preferences = await AppPreferences.load();
+  ReminderNotifications.instance = ReminderNotifications.device()
+    ..showOnLockScreen = preferences.reminderTextOnLockScreen;
   final database = PocketDatabase.encrypted();
   final repository = PasswordRepository(database);
   unawaited(
@@ -66,19 +69,22 @@ class _PocketAppState extends State<PocketApp> {
         controller: _lockController,
         child: DatabaseScope(
           database: widget.database,
-          child: ThemeScope(
-            controller: _themeController,
-            child: ValueListenableBuilder<ThemeMode>(
-              valueListenable: _themeController,
-              builder: (context, themeMode, _) => MaterialApp(
-                title: 'Pocket',
-                debugShowCheckedModeBanner: false,
-                theme: AppTheme.light(),
-                darkTheme: AppTheme.dark(),
-                themeMode: themeMode,
-                builder: (context, child) =>
-                    AppLockGate(controller: _lockController, child: child!),
-                home: SplashScreen(preferences: widget.preferences),
+          child: ReminderSync(
+            database: widget.database,
+            child: ThemeScope(
+              controller: _themeController,
+              child: ValueListenableBuilder<ThemeMode>(
+                valueListenable: _themeController,
+                builder: (context, themeMode, _) => MaterialApp(
+                  title: 'Pocket',
+                  debugShowCheckedModeBanner: false,
+                  theme: AppTheme.light(),
+                  darkTheme: AppTheme.dark(),
+                  themeMode: themeMode,
+                  builder: (context, child) =>
+                      AppLockGate(controller: _lockController, child: child!),
+                  home: SplashScreen(preferences: widget.preferences),
+                ),
               ),
             ),
           ),

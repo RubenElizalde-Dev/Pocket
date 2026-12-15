@@ -29,6 +29,9 @@ import 'package:pocket/features/passwords/password_repository.dart';
 import 'package:pocket/features/passwords/passwords_screen.dart';
 import 'package:pocket/features/privacy/privacy_intro_screen.dart';
 import 'package:pocket/features/splash/splash_screen.dart';
+import 'package:pocket/features/reminders/reminder_messages.dart';
+import 'package:pocket/features/reminders/reminder_repository.dart';
+import 'package:pocket/features/reminders/reminder_style.dart';
 import 'package:pocket/features/transfer/transfer_service.dart';
 import 'package:pocket/features/trips/trip_repository.dart';
 import 'package:pocket/features/trips/trip_style.dart';
@@ -124,11 +127,12 @@ void main() {
     await tester.pumpWidget(_app(preferences));
     await _finishSplash(tester);
 
-    expect(HomeScreen.features, hasLength(4));
+    expect(HomeScreen.features, hasLength(5));
     expect(find.text('Contraseñas personales'), findsOneWidget);
     expect(find.text('Contraseñas de trabajo'), findsOneWidget);
     expect(find.text('Gastos por tarjeta'), findsOneWidget);
     expect(find.text('Próximos viajes'), findsOneWidget);
+    expect(find.text('Recordatorios'), findsOneWidget);
 
     await tester.tap(find.text('Contraseñas personales'));
     await tester.pumpAndSettle();
@@ -956,6 +960,142 @@ void main() {
     expect(await repo.loadTrip(cancun.id), isNull);
     expect(await source.select(source.tripPlans).get(), isEmpty);
     expect(await source.select(source.packingItems).get(), isEmpty);
+  });
+
+  test('Reminders repeat, warn ahead and count birthdays', () async {
+    PocketDatabase memory() => PocketDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    final source = memory();
+    final target = memory();
+    final temp = Directory.systemTemp.createTempSync('pocket_reminders');
+    addTearDown(() async {
+      await source.close();
+      await target.close();
+      temp.deleteSync(recursive: true);
+    });
+
+    final repo = ReminderRepository(source);
+    final ana = await repo.save(
+      title: 'Cumpleaños de Ana',
+      kind: ReminderKind.birthday,
+      startsAt: DateTime(1995, 12, 20, 9),
+      repeat: ReminderRepeat.yearly,
+      advanceDays: [1, 0, 1],
+    );
+    expect(ana.advanceDays, '0,1');
+    final now = DateTime(2026, 12, 14, 10);
+    expect(ReminderSchedule.next(ana, now), DateTime(2026, 12, 20, 9));
+    expect(ReminderSchedule.daysUntil(ana, now), 6);
+    expect(ReminderSchedule.yearsAt(ana, DateTime(2026, 12, 20, 9)), 31);
+    expect(
+      ReminderSchedule.next(ana, DateTime(2026, 12, 20, 22)),
+      DateTime(2026, 12, 20, 9),
+    );
+    expect(
+      ReminderSchedule.next(ana, DateTime(2026, 12, 21)),
+      DateTime(2027, 12, 20, 9),
+    );
+
+    final alerts = ReminderSchedule.alerts([ana], now: now);
+    expect(alerts.map((a) => a.fireAt).take(2), [
+      DateTime(2026, 12, 19, 9),
+      DateTime(2026, 12, 20, 9),
+    ]);
+    final eve = reminderMessage(alerts.first);
+    expect(eve.title, '🎂 Mañana es el cumpleaños de Ana');
+    expect(
+      eve.body,
+      'Domingo 20 de diciembre · cumple 31 años. '
+      'Aún tienes tiempo de preparar un detalle.',
+    );
+    final day = reminderMessage(alerts[1]);
+    expect(day.title, '🎂 Hoy es el cumpleaños de Ana');
+    expect(
+      day.body,
+      'Cumple 31 años. ¡Mándale un mensaje o llámale para felicitarle! 🎉',
+    );
+    final mom = ana.copyWith(title: 'Mamá', knowsYear: false);
+    expect(
+      reminderMessage(ReminderSchedule.alerts([mom], now: now)[1]).title,
+      '🎂 Hoy es el cumpleaños de Mamá',
+    );
+    expect(
+      reminderMessage(ReminderSchedule.alerts([mom], now: now)[1]).body,
+      '¡Mándale un mensaje o llámale para felicitarle! 🎉',
+    );
+    expect(alerts, hasLength(4));
+
+    final rent = await repo.save(
+      title: 'Pagar la renta',
+      kind: ReminderKind.payment,
+      startsAt: DateTime(2026, 1, 31, 8),
+      repeat: ReminderRepeat.monthly,
+      advanceDays: [0],
+    );
+    expect(
+      ReminderSchedule.next(rent, DateTime(2027, 2, 3)),
+      DateTime(2027, 2, 28, 8),
+    );
+    final leap = ana.copyWith(startsAt: DateTime(2024, 2, 29, 9));
+    expect(
+      ReminderSchedule.next(leap, DateTime(2027, 1, 1)),
+      DateTime(2027, 2, 28, 9),
+    );
+    final pills = ana.copyWith(
+      repeat: ReminderRepeat.daily,
+      startsAt: DateTime(2026, 12, 1, 21),
+      advanceDays: '0',
+    );
+    expect(ReminderSchedule.alerts([pills], now: now), hasLength(10));
+    expect(
+      ReminderSchedule.alerts([pills], now: now).first.fireAt,
+      DateTime(2026, 12, 14, 21),
+    );
+
+    final dentist = await repo.save(
+      title: 'Dentista',
+      kind: ReminderKind.health,
+      startsAt: DateTime(2026, 12, 10, 16),
+      repeat: ReminderRepeat.none,
+      advanceDays: [0],
+    );
+    expect(ReminderSchedule.next(dentist, now), isNull);
+    expect(ReminderSchedule.alerts([dentist], now: now), isEmpty);
+
+    await repo.setEnabled(ana.id, false);
+    var all = await repo.loadAll();
+    expect(ReminderSchedule.alerts(all, now: now).map((a) => a.reminder.id), {
+      rent.id,
+    });
+    await repo.setEnabled(ana.id, true);
+    await repo.setDone(dentist.id, true);
+    all = await repo.loadAll();
+    expect(all.firstWhere((r) => r.id == dentist.id).doneAt, isNotNull);
+    expect(await source.watchSavedCount().first, 3);
+
+    final file = await TransferService(source)
+        .export(temp, 'clave-segura', backup: true);
+    final result = await TransferService(target).import(file, 'clave-segura');
+    expect(result.remindersAdded, 3);
+    final copied = await ReminderRepository(target).loadAll();
+    expect(
+      copied.firstWhere((r) => r.id == ana.id).startsAt,
+      DateTime(1995, 12, 20, 9),
+    );
+    final again = await TransferService(target).import(file, 'clave-segura');
+    expect(again.isEmpty, isTrue);
+
+    await repo.delete(rent.id);
+    expect(
+      (await repo.loadAll()).map((r) => r.title),
+      isNot(contains('Pagar la renta')),
+    );
+    await repo.restore(rent);
+    expect(await repo.loadAll(), hasLength(3));
   });
 
   testWidgets('Theme menu switches mode and remembers it', (tester) async {

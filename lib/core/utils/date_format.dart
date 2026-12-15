@@ -29,6 +29,42 @@ String formatDateTime(DateTime value) {
       '${formatTime(local)}';
 }
 
+const _monthsLong = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+const _weekdaysLong = [
+  'lunes',
+  'martes',
+  'miércoles',
+  'jueves',
+  'viernes',
+  'sábado',
+  'domingo',
+];
+
+String formatLongDate(DateTime value) {
+  final local = value.toLocal();
+  return '${_weekdaysLong[local.weekday - 1]} ${local.day} de '
+      '${_monthsLong[local.month - 1]}';
+}
+
+String formatDayMonth(DateTime value) {
+  final local = value.toLocal();
+  return '${local.day} ${_months[local.month - 1]}';
+}
+
 String formatWeekdayDate(DateTime value) {
   final local = value.toLocal();
   return '${_weekdays[local.weekday - 1]} ${local.day} '

@@ -12,6 +12,7 @@ class AppPreferences {
   static const _lastBackupKey = 'last_backup_at';
   static const _backupEveryKey = 'backup_reminder_days';
   static const _backupSnoozeKey = 'backup_reminder_snoozed_until';
+  static const _reminderLockTextKey = 'reminder_lock_screen_text';
 
   final SharedPreferences _prefs;
 
@@ -41,6 +42,12 @@ class AppPreferences {
 
   Future<void> setLastBackupAt(DateTime value) =>
       _prefs.setString(_lastBackupKey, value.toUtc().toIso8601String());
+
+  bool get reminderTextOnLockScreen =>
+      _prefs.getBool(_reminderLockTextKey) ?? true;
+
+  Future<void> setReminderTextOnLockScreen(bool value) =>
+      _prefs.setBool(_reminderLockTextKey, value);
 
   int get backupReminderDays => _prefs.getInt(_backupEveryKey) ?? 30;
 
