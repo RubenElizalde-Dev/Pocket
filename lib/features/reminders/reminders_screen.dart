@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/database_scope.dart';
 import '../../core/storage/app_preferences.dart';
+import '../documents/document_detail_screen.dart';
+import '../documents/document_repository.dart';
 import '../../core/database/pocket_database.dart';
 import '../../core/theme/pocket_colors.dart';
 import '../../core/utils/date_format.dart';
@@ -127,6 +129,18 @@ class _RemindersScreenState extends State<RemindersScreen>
   }
 
   Future<void> _open([Reminder? reminder]) async {
+    final documentId = reminder?.documentId;
+    if (documentId != null) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DocumentDetailScreen(
+            repository: DocumentRepository(DatabaseScope.of(context)),
+            documentId: documentId,
+          ),
+        ),
+      );
+      return;
+    }
     final saved = await Navigator.of(context).push<Reminder>(
       MaterialPageRoute(
         builder: (_) =>
@@ -604,7 +618,8 @@ class _ReminderTile extends StatelessWidget {
     final kind = reminder.kind;
     final days = ReminderSchedule.daysUntil(reminder, now);
     final inactive = !reminder.enabled || days == null;
-    final oneTime = reminder.repeat == ReminderRepeat.none;
+    final fromDocument = reminder.documentId != null;
+    final oneTime = reminder.repeat == ReminderRepeat.none && !fromDocument;
 
     return Material(
       color: colors.surface,
@@ -690,9 +705,9 @@ class _ReminderTile extends StatelessWidget {
                   _Action.delete => onDelete(),
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: _Action.edit,
-                    child: Text('Editar'),
+                    child: Text(fromDocument ? 'Ver documento' : 'Editar'),
                   ),
                   if (reminder.doneAt == null && days != null)
                     PopupMenuItem(
@@ -710,10 +725,11 @@ class _ReminderTile extends StatelessWidget {
                             : 'Marcar como pendiente',
                       ),
                     ),
-                  const PopupMenuItem(
-                    value: _Action.delete,
-                    child: Text('Eliminar'),
-                  ),
+                  if (!fromDocument)
+                    const PopupMenuItem(
+                      value: _Action.delete,
+                      child: Text('Eliminar'),
+                    ),
                 ],
               ),
             ],

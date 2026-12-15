@@ -24,6 +24,8 @@ class TransferResult {
     this.tripsUpdated = 0,
     this.remindersAdded = 0,
     this.remindersUpdated = 0,
+    this.documentsAdded = 0,
+    this.documentsUpdated = 0,
   });
 
   final int added;
@@ -35,6 +37,8 @@ class TransferResult {
   final int tripsUpdated;
   final int remindersAdded;
   final int remindersUpdated;
+  final int documentsAdded;
+  final int documentsUpdated;
 
   bool get isEmpty =>
       added == 0 &&
@@ -45,7 +49,9 @@ class TransferResult {
       tripsAdded == 0 &&
       tripsUpdated == 0 &&
       remindersAdded == 0 &&
-      remindersUpdated == 0;
+      remindersUpdated == 0 &&
+      documentsAdded == 0 &&
+      documentsUpdated == 0;
 }
 
 class TransferService {
@@ -264,8 +270,9 @@ class TransferService {
         var remindersAdded = 0;
         var remindersChanged = 0;
         if (tables.contains('reminders')) {
+          final reminderColumns = await _columnsOf('reminders');
           remindersAdded = await _countNew('reminders');
-          remindersChanged = await _merge('reminders', const [
+          remindersChanged = await _merge('reminders', [
             'id',
             'title',
             'kind',
@@ -276,9 +283,58 @@ class TransferService {
             'enabled',
             'done_at',
             'notes',
+            if (reminderColumns.contains('document_id')) 'document_id',
             'created_at',
             'updated_at',
           ], _db.reminders);
+        }
+        var documentsAdded = 0;
+        var documentsChanged = 0;
+        if (tables.contains('documents')) {
+          documentsAdded = await _countNew('documents');
+          const newer =
+              'SELECT t.id FROM transfer.documents t '
+              'LEFT JOIN main.documents m ON m.id = t.id '
+              'WHERE m.id IS NULL OR t.updated_at > m.updated_at';
+          if (tables.contains('document_photos')) {
+            await _db.customUpdate(
+              'DELETE FROM main.document_photos '
+              'WHERE document_id IN ($newer)',
+              updates: {_db.documentPhotos},
+              updateKind: UpdateKind.delete,
+            );
+            await _db.customUpdate(
+              'INSERT OR REPLACE INTO main.document_photos '
+              '(id, document_id, image, position, created_at, updated_at) '
+              'SELECT id, document_id, image, position, created_at, '
+              'updated_at FROM transfer.document_photos '
+              'WHERE document_id IN ($newer)',
+              updates: {_db.documentPhotos},
+              updateKind: UpdateKind.insert,
+            );
+          }
+          if (tables.contains('reminders') &&
+              (await _columnsOf('reminders')).contains('document_id')) {
+            await _db.customUpdate(
+              'DELETE FROM main.reminders WHERE document_id IN ($newer) '
+              'AND id NOT IN (SELECT id FROM transfer.reminders)',
+              updates: {_db.reminders},
+              updateKind: UpdateKind.delete,
+            );
+          }
+          documentsChanged = await _merge('documents', const [
+            'id',
+            'kind',
+            'title',
+            'holder',
+            'number',
+            'issued_at',
+            'expires_at',
+            'alert_days',
+            'notes',
+            'created_at',
+            'updated_at',
+          ], _db.documents);
         }
         return TransferResult(
           added: added,
@@ -290,12 +346,19 @@ class TransferService {
           tripsUpdated: tripsChanged - tripsAdded,
           remindersAdded: remindersAdded,
           remindersUpdated: remindersChanged - remindersAdded,
+          documentsAdded: documentsAdded,
+          documentsUpdated: documentsChanged - documentsAdded,
         );
       });
     } finally {
       await _detach();
     }
   }
+
+  Future<List<String>> _columnsOf(String table) => _db
+      .customSelect('PRAGMA transfer.table_info($table)')
+      .map((row) => row.read<String>('name'))
+      .get();
 
   Future<int> _countNew(String table) => _db
       .customSelect(

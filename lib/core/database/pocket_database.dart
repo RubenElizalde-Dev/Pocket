@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../features/documents/document_style.dart';
 import '../../features/expenses/card_style.dart';
 import '../../features/expenses/expense_category.dart';
 import '../../features/passwords/password_category.dart';
@@ -149,7 +150,40 @@ class Reminders extends Table {
   BoolColumn get knowsYear => boolean().withDefault(const Constant(true))();
   BoolColumn get enabled => boolean().withDefault(const Constant(true))();
   DateTimeColumn get doneAt => dateTime().nullable()();
+  TextColumn get documentId => text().nullable()();
   TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('PocketDocument')
+class Documents extends Table {
+  TextColumn get id => text()();
+  TextColumn get kind => textEnum<DocumentKind>()();
+  TextColumn get title => text()();
+  TextColumn get holder => text().withDefault(const Constant(''))();
+  TextColumn get number => text().withDefault(const Constant(''))();
+  DateTimeColumn get issuedAt => dateTime().nullable()();
+  DateTimeColumn get expiresAt => dateTime().nullable()();
+  TextColumn get alertDays => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('DocumentPhoto')
+@TableIndex(name: 'document_photos_document', columns: {#documentId})
+class DocumentPhotos extends Table {
+  TextColumn get id => text()();
+  TextColumn get documentId => text()();
+  BlobColumn get image => blob()();
+  IntColumn get position => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -167,6 +201,8 @@ class Reminders extends Table {
     TripPlans,
     PackingItems,
     Reminders,
+    Documents,
+    DocumentPhotos,
   ],
 )
 class PocketDatabase extends _$PocketDatabase {
@@ -199,12 +235,13 @@ class PocketDatabase extends _$PocketDatabase {
   Stream<int> watchSavedCount() => customSelect(
     'SELECT (SELECT count(*) FROM personal_passwords '
     'WHERE deleted_at IS NULL) + (SELECT count(*) FROM payment_cards) + '
-    '(SELECT count(*) FROM trips) + (SELECT count(*) FROM reminders) AS c',
-    readsFrom: {personalPasswords, paymentCards, trips, reminders},
+    '(SELECT count(*) FROM trips) + (SELECT count(*) FROM reminders) + '
+    '(SELECT count(*) FROM documents) AS c',
+    readsFrom: {personalPasswords, paymentCards, trips, reminders, documents},
   ).map((row) => row.read<int>('c')).watchSingle();
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -243,6 +280,14 @@ class PocketDatabase extends _$PocketDatabase {
       }
       if (from < 9) {
         await m.createTable(reminders);
+      }
+      if (from < 10) {
+        if (from >= 9) {
+          await m.addColumn(reminders, reminders.documentId);
+        }
+        await m.createTable(documents);
+        await m.createTable(documentPhotos);
+        await m.createIndex(documentPhotosDocument);
       }
     },
   );

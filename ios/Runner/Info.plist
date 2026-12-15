@@ -6,6 +6,10 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Pocket usa la cámara para fotografiar tus documentos. Las fotos se guardan cifradas solo en tu celular.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Pocket te deja elegir fotos de tus documentos. Se guardan cifradas solo en tu celular.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Pocket usa Face ID para proteger tus contraseñas.</string>
 	<key>CFBundleDisplayName</key>

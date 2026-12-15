@@ -30,6 +30,12 @@ String transferSummary(TransferResult result) {
     if (result.remindersUpdated > 0)
       'Se actualizaron '
           '${count(result.remindersUpdated, 'recordatorio', 'recordatorios')}.',
+    if (result.documentsAdded > 0)
+      'Se agregaron '
+          '${count(result.documentsAdded, 'documento', 'documentos')}.',
+    if (result.documentsUpdated > 0)
+      'Se actualizaron '
+          '${count(result.documentsUpdated, 'documento', 'documentos')}.',
   ];
   return parts.join(' ');
 }

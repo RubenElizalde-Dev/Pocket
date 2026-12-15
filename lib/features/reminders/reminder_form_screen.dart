@@ -175,7 +175,9 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        for (final kind in ReminderKind.values)
+                        for (final kind in ReminderKind.values.where(
+                          (k) => k.userCreated,
+                        ))
                           ChoiceChip(
                             avatar: Icon(
                               kind.icon,

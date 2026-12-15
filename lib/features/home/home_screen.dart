@@ -7,6 +7,7 @@ import '../../core/utils/date_format.dart';
 import '../../core/widgets/pocket_logo.dart';
 import '../../core/database/database_scope.dart';
 import '../../core/storage/app_preferences.dart';
+import '../documents/documents_screen.dart';
 import '../expenses/expenses_screen.dart';
 import '../passwords/password_vault.dart';
 import '../reminders/reminders_screen.dart';
@@ -46,6 +47,12 @@ class HomeScreen extends StatefulWidget {
       title: 'Recordatorios',
       description: 'Cumpleaños, pagos y pendientes con aviso a tiempo.',
       builder: (_) => const RemindersScreen(),
+    ),
+    HomeFeature(
+      icon: Icons.badge_rounded,
+      title: 'Documentos',
+      description: 'INE, pasaporte y más, con aviso antes de que venzan.',
+      builder: (_) => const DocumentsScreen(),
     ),
   ];
 

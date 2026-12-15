@@ -60,6 +60,9 @@ String formatLongDate(DateTime value) {
       '${_monthsLong[local.month - 1]}';
 }
 
+String formatFullDate(DateTime value) =>
+    '${formatLongDate(value)} de ${value.toLocal().year}';
+
 String formatDayMonth(DateTime value) {
   final local = value.toLocal();
   return '${local.day} ${_months[local.month - 1]}';

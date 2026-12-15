@@ -113,6 +113,22 @@ ReminderMessage reminderMessage(ReminderAlert alert) {
         '✅ $when: $title',
         'Es para el ${formatLongDate(occurrence)} a las $time.',
       );
+    case ReminderKind.document:
+      if (days == 0) {
+        return ReminderMessage(
+          '🪪 Hoy vence: $title',
+          'Desde mañana ya no será válido. Renuévalo lo antes posible.',
+        );
+      }
+      return ReminderMessage(
+        switch (days) {
+          1 => '🪪 Mañana vence: $title',
+          7 => '🪪 Vence en una semana: $title',
+          _ => '🪪 Vence en $days días: $title',
+        },
+        'Vence el ${formatLongDate(occurrence)}. '
+        '${days >= 30 ? 'Empieza el trámite con tiempo: las citas pueden tardar.' : 'Si aún no lo renuevas, hazlo pronto.'}',
+      );
     case ReminderKind.other:
       if (days == 0) {
         return ReminderMessage('🔔 Es hora: $title', 'Hoy a las $time.');

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
@@ -15,6 +16,8 @@ import 'package:pocket/core/storage/app_preferences.dart';
 import 'package:pocket/core/utils/money.dart';
 import 'package:pocket/core/utils/website_link.dart';
 import 'package:pocket/core/widgets/pocket_logo.dart';
+import 'package:pocket/features/documents/document_repository.dart';
+import 'package:pocket/features/documents/document_style.dart';
 import 'package:pocket/features/expenses/card_style.dart';
 import 'package:pocket/features/expenses/expense_category.dart';
 import 'package:pocket/features/expenses/expense_repository.dart';
@@ -127,7 +130,8 @@ void main() {
     await tester.pumpWidget(_app(preferences));
     await _finishSplash(tester);
 
-    expect(HomeScreen.features, hasLength(5));
+    expect(HomeScreen.features, hasLength(6));
+    expect(HomeScreen.features.last.title, 'Documentos');
     expect(find.text('Contraseñas personales'), findsOneWidget);
     expect(find.text('Contraseñas de trabajo'), findsOneWidget);
     expect(find.text('Gastos por tarjeta'), findsOneWidget);
@@ -1096,6 +1100,115 @@ void main() {
     );
     await repo.restore(rent);
     expect(await repo.loadAll(), hasLength(3));
+  });
+
+  test('Documents keep photos and warn before they expire', () async {
+    PocketDatabase memory() => PocketDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    final source = memory();
+    final target = memory();
+    final temp = Directory.systemTemp.createTempSync('pocket_documents');
+    addTearDown(() async {
+      await source.close();
+      await target.close();
+      temp.deleteSync(recursive: true);
+    });
+
+    final repo = DocumentRepository(source);
+    final front = Uint8List.fromList([1, 2, 3]);
+    final back = Uint8List.fromList([4, 5, 6]);
+    final passport = await repo.save(
+      kind: DocumentKind.passport,
+      title: 'Pasaporte',
+      holder: 'Rubén',
+      number: 'G12345678',
+      expiresAt: DateTime(2027, 2, 12, 15),
+      alertDays: [60, 0, 30, 30],
+      photos: [front, back],
+    );
+    expect(passport.expiresAt, DateTime(2027, 2, 12));
+    expect(passport.alertDays, '0,30,60');
+
+    final now = DateTime(2026, 12, 14, 10);
+    final expiry = DocumentExpiry.of(passport, now);
+    expect(expiry.state, ExpiryState.soon);
+    expect(expiry.label, 'Vence en 60 días');
+    expect(
+      DocumentExpiry.of(passport, DateTime(2027, 2, 14)).label,
+      'Venció hace 2 días',
+    );
+    expect(DocumentExpiry.of(passport, DateTime(2026, 1, 1)).label, 'Vigente');
+
+    var details = (await repo.load(passport.id))!;
+    expect(details.photos.map((p) => p.image), [front, back]);
+    final reminder = details.reminder!;
+    expect(reminder.kind, ReminderKind.document);
+    expect(reminder.startsAt, DateTime(2027, 2, 12, 9));
+    expect(reminder.documentId, passport.id);
+    final alerts = ReminderSchedule.alerts([reminder], now: now);
+    expect(alerts.map((a) => a.fireAt), [
+      DateTime(2027, 1, 13, 9),
+      DateTime(2027, 2, 12, 9),
+    ]);
+    final early = reminderMessage(alerts.first);
+    expect(early.title, '🪪 Vence en 30 días: Pasaporte');
+    expect(early.body, contains('Vence el viernes 12 de febrero'));
+    expect(early.body, isNot(contains('G12345678')));
+    expect(reminderMessage(alerts.last).title, '🪪 Hoy vence: Pasaporte');
+
+    final curp = await repo.save(
+      kind: DocumentKind.curp,
+      title: 'CURP',
+      number: 'ABCD000000HDFXXX00',
+      photos: const [],
+    );
+    expect((await repo.load(curp.id))!.reminder, isNull);
+    expect(DocumentExpiry.of(curp, now).state, ExpiryState.none);
+    expect(await source.watchSavedCount().first, 3);
+
+    final file = await TransferService(source)
+        .export(temp, 'clave-segura', backup: true);
+    final result = await TransferService(target).import(file, 'clave-segura');
+    expect(result.documentsAdded, 2);
+    expect(result.remindersAdded, 1);
+    final copied = (await DocumentRepository(target).load(passport.id))!;
+    expect(copied.photos.map((p) => p.image), [front, back]);
+    expect(copied.reminder?.documentId, passport.id);
+    final again = await TransferService(target).import(file, 'clave-segura');
+    expect(again.isEmpty, isTrue);
+
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    await repo.save(
+      existing: passport,
+      kind: passport.kind,
+      title: passport.title,
+      photos: [back],
+    );
+    details = (await repo.load(passport.id))!;
+    expect(details.photos, hasLength(1));
+    expect(details.reminder, isNull);
+    final updated = await TransferService(target).import(
+      await TransferService(source).export(temp, 'clave-segura'),
+      'clave-segura',
+    );
+    expect(updated.documentsUpdated, 1);
+    expect(
+      (await DocumentRepository(target).load(passport.id))!.photos.single.image,
+      back,
+    );
+    expect(
+      (await DocumentRepository(target).load(passport.id))!.reminder,
+      isNull,
+    );
+
+    await repo.delete(passport.id);
+    expect(await repo.load(passport.id), isNull);
+    expect(await ReminderRepository(source).loadAll(), isEmpty);
+    expect(await source.select(source.documentPhotos).get(), isEmpty);
   });
 
   testWidgets('Theme menu switches mode and remembers it', (tester) async {
