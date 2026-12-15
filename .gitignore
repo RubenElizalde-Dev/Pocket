@@ -34,3 +34,7 @@ app.*.map.json
 /android/app/release
 
 .widget_preview/
+
+**/*.jks
+**/*.keystore
+**/key.properties
