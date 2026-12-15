@@ -62,6 +62,12 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
+  void _useExample(String text) {
+    _query.text = text;
+    _query.selection = TextSelection.collapsed(offset: text.length);
+    setState(_expanded.clear);
+  }
+
   void _toast(String message, {SnackBarAction? action}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -179,7 +185,7 @@ class _SearchScreenState extends State<SearchScreen> {
             textInputAction: TextInputAction.search,
             onChanged: (_) => setState(_expanded.clear),
             decoration: InputDecoration(
-              hintText: 'Buscar en Pocket',
+              hintText: 'Netflix, pasaporte, Cancún…',
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: query.isEmpty
                   ? null
@@ -198,14 +204,7 @@ class _SearchScreenState extends State<SearchScreen> {
       body: data == null
           ? const Center(child: CircularProgressIndicator())
           : query.isEmpty
-          ? _Hint(
-              icon: Icons.manage_search_rounded,
-              title: 'Busca en todo Pocket',
-              body:
-                  'Escribe "Netflix" y lo encuentras en contraseñas, gastos, '
-                  'suscripciones y recordatorios a la vez. También busca en '
-                  'viajes y documentos.',
-            )
+          ? _Intro(onExample: _useExample)
           : results.isEmpty
           ? _Hint(
               icon: Icons.search_off_rounded,
@@ -494,6 +493,124 @@ class _ResultTile extends StatelessWidget {
                 fontWeight: FontWeight.w800,
               ),
             ),
+    );
+  }
+}
+
+class _Intro extends StatelessWidget {
+  const _Intro({required this.onExample});
+
+  static const examples = ['Netflix', 'Pasaporte', 'Cumpleaños', 'Súper'];
+
+  static const places = [
+    (Icons.key_rounded, 'Contraseñas', 'Nombre, usuario o sitio web'),
+    (Icons.credit_card_rounded, 'Gastos', 'Tarjetas, suscripciones y compras'),
+    (Icons.flight_takeoff_rounded, 'Viajes', 'Destinos, vuelos y hoteles'),
+    (Icons.notifications_active_rounded, 'Recordatorios', 'Cumpleaños, pagos'),
+    (Icons.badge_rounded, 'Documentos', 'INE, pasaporte, pólizas'),
+  ];
+
+  final ValueChanged<String> onExample;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      children: [
+        Text(
+          'Busca en todo Pocket a la vez',
+          style: textTheme.titleLarge?.copyWith(
+            color: colors.textPrimary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Escribe una palabra arriba. Pocket la busca en todas tus '
+          'herramientas y te muestra dónde aparece. Toca un resultado para '
+          'abrirlo.',
+          style: textTheme.bodyMedium?.copyWith(
+            color: colors.textSecondary,
+            height: 1.35,
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          'Prueba con',
+          style: textTheme.labelLarge?.copyWith(
+            color: colors.textSecondary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final example in examples)
+              ActionChip(
+                avatar: const Icon(Icons.search_rounded, size: 18),
+                label: Text(example),
+                onPressed: () => onExample(example),
+              ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        Text(
+          'Dónde busca',
+          style: textTheme.labelLarge?.copyWith(
+            color: colors.textSecondary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Material(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(20),
+          child: Column(
+            children: [
+              for (final (icon, title, detail) in places)
+                ListTile(
+                  leading: Icon(icon, color: colors.accent),
+                  title: Text(
+                    title,
+                    style: textTheme.titleSmall?.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: Text(
+                    detail,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Icon(Icons.lock_rounded, size: 16, color: colors.textSecondary),
+            Expanded(
+              child: Text(
+                'La búsqueda se hace dentro de tu celular, sin internet. '
+                'Nunca busca dentro de tus contraseñas.',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

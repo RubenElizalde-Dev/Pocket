@@ -393,27 +393,55 @@ class _SearchBar extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: 'Buscar en Pocket',
+      label:
+          'Buscar en todo Pocket. Encuentra contraseñas, gastos, viajes, '
+          'recordatorios y documentos.',
       child: Material(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: ExcludeSemantics(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
               child: Row(
-                spacing: 12,
+                spacing: 14,
                 children: [
-                  Icon(Icons.search_rounded, color: colors.textSecondary),
-                  Expanded(
-                    child: Text(
-                      'Buscar en Pocket',
-                      style: textTheme.bodyLarge?.copyWith(
-                        color: colors.textSecondary,
-                      ),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: colors.button.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(14),
                     ),
+                    child: Icon(Icons.search_rounded, color: colors.accent),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        Text(
+                          '¿Qué estás buscando?',
+                          style: textTheme.titleSmall?.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'Busca en todas tus herramientas a la vez, '
+                          'por ejemplo «Netflix».',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textSecondary,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: colors.textSecondary,
                   ),
                 ],
               ),
