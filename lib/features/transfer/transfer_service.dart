@@ -198,7 +198,8 @@ class TransferService {
         var expensesChanged = 0;
         if (tables.contains('payment_cards')) {
           cardsAdded = await _countNew('payment_cards');
-          await _merge('payment_cards', const [
+          final cardColumns = await _columnsOf('payment_cards');
+          await _merge('payment_cards', [
             'id',
             'name',
             'bank',
@@ -208,13 +209,15 @@ class TransferService {
             'cutoff_day',
             'payment_day',
             'monthly_budget',
+            if (cardColumns.contains('payment_alert')) 'payment_alert',
             'created_at',
             'updated_at',
           ], _db.paymentCards);
         }
         if (tables.contains('card_expenses')) {
           expensesAdded = await _countNew('card_expenses');
-          expensesChanged = await _merge('card_expenses', const [
+          final expenseColumns = await _columnsOf('card_expenses');
+          expensesChanged = await _merge('card_expenses', [
             'id',
             'card_id',
             'amount',
@@ -223,9 +226,25 @@ class TransferService {
             'spent_at',
             'installments',
             'notes',
+            if (expenseColumns.contains('subscription_id')) 'subscription_id',
             'created_at',
             'updated_at',
           ], _db.cardExpenses);
+        }
+        if (tables.contains('subscriptions')) {
+          await _merge('subscriptions', const [
+            'id',
+            'card_id',
+            'name',
+            'amount',
+            'category',
+            'charge_day',
+            'first_charge_at',
+            'charged_through',
+            'active',
+            'created_at',
+            'updated_at',
+          ], _db.subscriptions);
         }
         var tripsAdded = 0;
         var tripsChanged = 0;
@@ -284,6 +303,7 @@ class TransferService {
             'done_at',
             'notes',
             if (reminderColumns.contains('document_id')) 'document_id',
+            if (reminderColumns.contains('card_id')) 'card_id',
             'created_at',
             'updated_at',
           ], _db.reminders);

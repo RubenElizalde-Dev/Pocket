@@ -306,6 +306,202 @@ class MonthSwitcher extends StatelessWidget {
   }
 }
 
+String shortMoney(int cents) {
+  final pesos = cents / 100;
+  String trim(double value) =>
+      value.toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '');
+  if (pesos >= 1000000) return '\$${trim(pesos / 1000000)}M';
+  if (pesos >= 10000) return '\$${(pesos / 1000).round()}k';
+  if (pesos >= 1000) return '\$${trim(pesos / 1000)}k';
+  return '\$${pesos.round()}';
+}
+
+class SpendingChart extends StatelessWidget {
+  const SpendingChart({
+    super.key,
+    required this.history,
+    required this.selected,
+    required this.onSelect,
+    this.budget,
+  });
+
+  final List<MonthTotal> history;
+  final DateTime selected;
+  final ValueChanged<DateTime> onSelect;
+  final int? budget;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    final withData = history.where((m) => m.amount > 0).toList();
+    final average = withData.isEmpty
+        ? 0
+        : withData.fold(0, (sum, m) => sum + m.amount) ~/ withData.length;
+    final limit = budget;
+    final top = [
+      for (final m in history) m.amount,
+      ?limit,
+    ].fold(1, (a, b) => a > b ? a : b);
+    const barArea = 120.0;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Últimos 6 meses',
+                  style: textTheme.titleSmall?.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (average > 0)
+                Text(
+                  'Promedio ${formatMoney(average, showCents: false)}',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: barArea + 44,
+            child: Stack(
+              children: [
+                if (limit != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 22 + barArea * limit / top,
+                    child: Container(
+                      height: 1.5,
+                      color: Colors.red.shade300.withValues(alpha: 0.7),
+                    ),
+                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (final m in history)
+                      Expanded(
+                        child: _Bar(
+                          total: m,
+                          height: m.amount == 0
+                              ? 4
+                              : (barArea * m.amount / top).clamp(6, barArea),
+                          selected: m.month == selected,
+                          over: limit != null && m.amount > limit,
+                          onTap: () => onSelect(m.month),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (limit != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                spacing: 6,
+                children: [
+                  Container(width: 14, height: 2, color: Colors.red.shade300),
+                  Text(
+                    'Presupuesto ${formatMoney(limit, showCents: false)}',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar({
+    required this.total,
+    required this.height,
+    required this.selected,
+    required this.over,
+    required this.onTap,
+  });
+
+  final MonthTotal total;
+  final double height;
+  final bool selected;
+  final bool over;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    final color = over
+        ? Colors.red.shade400
+        : selected
+        ? colors.button
+        : colors.button.withValues(alpha: 0.35);
+    final labelStyle = textTheme.labelSmall?.copyWith(
+      color: selected ? colors.textPrimary : colors.textSecondary,
+      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+    );
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label:
+          '${monthNames[total.month.month - 1]}: ${formatMoney(total.amount)}',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ExcludeSemantics(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text(
+                total.amount == 0 ? '' : shortMoney(total.amount),
+                maxLines: 1,
+                style: labelStyle,
+              ),
+              const SizedBox(height: 4),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutCubic,
+                height: height,
+                margin: const EdgeInsets.symmetric(horizontal: 7),
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                monthNames[total.month.month - 1].substring(0, 3),
+                style: labelStyle,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class CategoryBreakdown extends StatelessWidget {
   const CategoryBreakdown({super.key, required this.totals});
 
@@ -416,6 +612,8 @@ class ExpenseTile extends StatelessWidget {
       if (charge.isInstallment)
         'Mes ${charge.number} de ${expense.installments} · '
             'total ${formatMoney(expense.amount)}'
+      else if (expense.subscriptionId != null)
+        'Cobro automático'
       else
         category.label,
     ].join(' · ');

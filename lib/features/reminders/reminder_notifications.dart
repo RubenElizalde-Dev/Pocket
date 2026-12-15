@@ -9,6 +9,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/database/pocket_database.dart';
 import '../../core/widgets/pocket_logo.dart';
+import '../expenses/expense_repository.dart';
 import 'reminder_repository.dart';
 import 'reminder_messages.dart';
 
@@ -205,6 +206,7 @@ class _ReminderSyncState extends State<ReminderSync>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _refreshExpenses();
     _subscription = ReminderRepository(widget.database)
         .watchAll()
         .listen((reminders) {
@@ -215,6 +217,7 @@ class _ReminderSyncState extends State<ReminderSync>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshExpenses();
     final latest = _latest;
     if (state == AppLifecycleState.resumed && latest != null) {
       ReminderNotifications.instance.sync(latest);
@@ -224,6 +227,12 @@ class _ReminderSyncState extends State<ReminderSync>
         }
       });
     }
+  }
+
+  Future<void> _refreshExpenses() async {
+    try {
+      await ExpenseRepository(widget.database).refresh();
+    } catch (_) {}
   }
 
   @override

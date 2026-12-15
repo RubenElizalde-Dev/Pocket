@@ -4,6 +4,8 @@ import '../../core/database/database_scope.dart';
 import '../../core/storage/app_preferences.dart';
 import '../documents/document_detail_screen.dart';
 import '../documents/document_repository.dart';
+import '../expenses/card_expenses_screen.dart';
+import '../expenses/expense_repository.dart';
 import '../../core/database/pocket_database.dart';
 import '../../core/theme/pocket_colors.dart';
 import '../../core/utils/date_format.dart';
@@ -129,6 +131,19 @@ class _RemindersScreenState extends State<RemindersScreen>
   }
 
   Future<void> _open([Reminder? reminder]) async {
+    final cardId = reminder?.cardId;
+    if (cardId != null) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => CardExpensesScreen(
+            repository: ExpenseRepository(DatabaseScope.of(context)),
+            cardId: cardId,
+            initialMonth: monthOf(DateTime.now()),
+          ),
+        ),
+      );
+      return;
+    }
     final documentId = reminder?.documentId;
     if (documentId != null) {
       await Navigator.of(context).push(
@@ -618,7 +633,8 @@ class _ReminderTile extends StatelessWidget {
     final kind = reminder.kind;
     final days = ReminderSchedule.daysUntil(reminder, now);
     final inactive = !reminder.enabled || days == null;
-    final fromDocument = reminder.documentId != null;
+    final fromCard = reminder.cardId != null;
+    final fromDocument = reminder.documentId != null || fromCard;
     final oneTime = reminder.repeat == ReminderRepeat.none && !fromDocument;
 
     return Material(
@@ -707,7 +723,13 @@ class _ReminderTile extends StatelessWidget {
                 itemBuilder: (_) => [
                   PopupMenuItem(
                     value: _Action.edit,
-                    child: Text(fromDocument ? 'Ver documento' : 'Editar'),
+                    child: Text(
+                      fromCard
+                          ? 'Ver tarjeta'
+                          : fromDocument
+                          ? 'Ver documento'
+                          : 'Editar',
+                    ),
                   ),
                   if (reminder.doneAt == null && days != null)
                     PopupMenuItem(

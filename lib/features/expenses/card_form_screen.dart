@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/pocket_database.dart';
 import '../../core/theme/pocket_colors.dart';
 import '../../core/utils/money.dart';
+import '../reminders/reminder_notifications.dart';
 import 'card_style.dart';
 import 'expense_repository.dart';
 import 'money_input_formatter.dart';
@@ -32,6 +33,7 @@ class _CardFormScreenState extends State<CardFormScreen> {
   late CardColor _color = widget.initial?.color ?? CardColor.orange;
   late int? _cutoff = widget.initial?.cutoffDay;
   late int? _payment = widget.initial?.paymentDay;
+  late bool _paymentAlert = widget.initial?.paymentAlert ?? true;
   bool _saving = false;
 
   @override
@@ -58,7 +60,11 @@ class _CardFormScreenState extends State<CardFormScreen> {
         cutoffDay: _kind == CardKind.credit ? _cutoff : null,
         paymentDay: _kind == CardKind.credit ? _payment : null,
         monthlyBudget: budget == null || budget == 0 ? null : budget,
+        paymentAlert: _paymentAlert,
       );
+      if (_kind == CardKind.credit && _payment != null && _paymentAlert) {
+        await ReminderNotifications.instance.requestPermission();
+      }
       if (mounted) Navigator.of(context).pop(card);
     } catch (_) {
       if (!mounted) return;
@@ -203,6 +209,22 @@ class _CardFormScreenState extends State<CardFormScreen> {
                           ),
                         ],
                       ),
+                      if (_payment != null) ...[
+                        const SizedBox(height: 8),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: _paymentAlert,
+                          onChanged: (v) => setState(() => _paymentAlert = v),
+                          secondary: const Icon(
+                            Icons.notifications_active_outlined,
+                          ),
+                          title: const Text('Avisarme del pago'),
+                          subtitle: Text(
+                            'Cada mes, 3 días antes y el día $_payment a las '
+                            '9:00 a. m.',
+                          ),
+                        ),
+                      ],
                     ],
                     const SizedBox(height: 14),
                     TextFormField(

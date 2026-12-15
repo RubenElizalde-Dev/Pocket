@@ -1102,6 +1102,176 @@ void main() {
     expect(await repo.loadAll(), hasLength(3));
   });
 
+  test('Subscriptions charge monthly and cards remind payments', () async {
+    PocketDatabase memory() => PocketDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    final source = memory();
+    final target = memory();
+    final temp = Directory.systemTemp.createTempSync('pocket_subscriptions');
+    addTearDown(() async {
+      await source.close();
+      await target.close();
+      temp.deleteSync(recursive: true);
+    });
+
+    final repo = ExpenseRepository(source);
+    final reminders = ReminderRepository(source);
+    final oro = await repo.saveCard(
+      name: 'Oro',
+      bank: 'BBVA',
+      lastDigits: '1234',
+      kind: CardKind.credit,
+      color: CardColor.gold,
+      paymentDay: 31,
+      monthlyBudget: 300000,
+    );
+    var payment = (await reminders.loadAll()).single;
+    expect(payment.cardId, oro.id);
+    expect(payment.title, 'Tarjeta Oro');
+    expect(payment.repeat, ReminderRepeat.monthly);
+    final now = DateTime(2026, 12, 14, 10);
+    final alerts = ReminderSchedule.alerts([payment], now: now);
+    expect(alerts.take(2).map((a) => a.fireAt), [
+      DateTime(2026, 12, 28, 9),
+      DateTime(2026, 12, 31, 9),
+    ]);
+    expect(
+      alerts.firstWhere((a) => a.fireAt == DateTime(2027, 2, 28, 9)).daysBefore,
+      0,
+    );
+    expect(
+      reminderMessage(alerts[1]).title,
+      '💳 Hoy es el día de pago: Tarjeta Oro',
+    );
+    expect(
+      reminderMessage(alerts.first).title,
+      '💳 En 3 días es el día de pago: Tarjeta Oro',
+    );
+
+    await repo.saveCard(
+      existing: oro,
+      name: 'Oro',
+      bank: 'BBVA',
+      lastDigits: '1234',
+      kind: CardKind.credit,
+      color: CardColor.gold,
+      paymentDay: 31,
+      paymentAlert: false,
+    );
+    expect(await reminders.loadAll(), isEmpty);
+    await repo.saveCard(
+      existing: oro,
+      name: 'Oro',
+      bank: 'BBVA',
+      lastDigits: '1234',
+      kind: CardKind.credit,
+      color: CardColor.gold,
+      paymentDay: 31,
+      monthlyBudget: 300000,
+    );
+    await (source.delete(source.reminders)).go();
+    await repo.refresh(now);
+    payment = (await reminders.loadAll()).single;
+    expect(payment.cardId, oro.id);
+
+    final netflix = await repo.saveSubscription(
+      cardId: oro.id,
+      name: 'Netflix',
+      amount: 29900,
+      category: ExpenseCategory.subscriptions,
+      day: 15,
+      now: now,
+    );
+    expect(netflix.firstChargeAt, DateTime(2026, 12, 15));
+    expect(SubscriptionSchedule.next(netflix, now), DateTime(2026, 12, 15));
+    var book = await repo.load();
+    expect(book.expenses, isEmpty);
+
+    final gym = await repo.saveSubscription(
+      cardId: oro.id,
+      name: 'Gimnasio',
+      amount: 70000,
+      category: ExpenseCategory.health,
+      day: 10,
+      chargedThisMonth: true,
+      now: now,
+    );
+    book = await repo.load();
+    expect(
+      book.expenses.single.id,
+      SubscriptionSchedule.expenseId(gym, DateTime(2026, 12)),
+    );
+    expect(book.expenses.single.spentAt, DateTime(2026, 12, 10));
+    expect(book.expenses.single.subscriptionId, gym.id);
+
+    final spotify = await repo.saveSubscription(
+      cardId: oro.id,
+      name: 'Spotify',
+      amount: 12900,
+      category: ExpenseCategory.subscriptions,
+      day: 31,
+      chargedThisMonth: false,
+      now: now,
+    );
+    expect(spotify.firstChargeAt, DateTime(2026, 12, 31));
+
+    expect(await repo.chargeDueSubscriptions(DateTime(2027, 3, 1)), 8);
+    expect(await repo.chargeDueSubscriptions(DateTime(2027, 3, 1)), 0);
+    book = await repo.load();
+    expect(
+      book.expenses
+          .where((e) => e.subscriptionId == spotify.id)
+          .map((e) => e.spentAt),
+      unorderedEquals([
+        DateTime(2026, 12, 31),
+        DateTime(2027, 1, 31),
+        DateTime(2027, 2, 28),
+      ]),
+    );
+    expect(book.total(DateTime(2027, 1)), 29900 + 70000 + 12900);
+    expect(book.history(DateTime(2027, 2)).map((m) => m.amount), [
+      0,
+      0,
+      0,
+      29900 + 70000 + 12900,
+      99900 + 12900,
+      99900 + 12900,
+    ]);
+    expect(SubscriptionSchedule.monthlyTotal(book.subscriptions), 112800);
+
+    final gymNow = book.subscriptions.firstWhere((s) => s.id == gym.id);
+    await repo.setSubscriptionActive(gymNow, false, DateTime(2027, 3, 2));
+    expect(await repo.chargeDueSubscriptions(DateTime(2027, 5, 20)), 5);
+    book = await repo.load();
+    final paused = book.subscriptions.firstWhere((s) => s.id == gym.id);
+    expect(SubscriptionSchedule.next(paused, DateTime(2027, 5, 20)), isNull);
+    await repo.setSubscriptionActive(paused, true, DateTime(2027, 5, 5));
+    expect(await repo.chargeDueSubscriptions(DateTime(2027, 5, 20)), 1);
+    book = await repo.load();
+    expect(
+      book.expenses
+          .where((e) => e.subscriptionId == gym.id)
+          .map((e) => e.spentAt.month),
+      unorderedEquals([12, 1, 2, 5]),
+    );
+
+    final file = await TransferService(source)
+        .export(temp, 'clave-segura', backup: true);
+    await TransferService(target).import(file, 'clave-segura');
+    final copied = ExpenseRepository(target);
+    expect((await copied.load()).subscriptions, hasLength(3));
+    expect(await copied.chargeDueSubscriptions(DateTime(2027, 5, 20)), 0);
+    expect((await ReminderRepository(target).loadAll()).single.cardId, oro.id);
+
+    await repo.deleteCard(oro.id);
+    expect((await repo.load()).subscriptions, isEmpty);
+    expect(await reminders.loadAll(), isEmpty);
+  });
+
   test('Documents keep photos and warn before they expire', () async {
     PocketDatabase memory() => PocketDatabase(
       DatabaseConnection(

@@ -83,6 +83,19 @@ ReminderMessage reminderMessage(ReminderAlert alert) {
         '$date${together == null ? '' : ' · $together'}. '
             'Planea algo especial.',
       );
+    case ReminderKind.payment when reminder.cardId != null:
+      if (days == 0) {
+        return ReminderMessage(
+          '💳 Hoy es el día de pago: $title',
+          'Paga hoy para no generar intereses. Lo ideal es pagar el total; '
+              'como mínimo, el pago mínimo.',
+        );
+      }
+      return ReminderMessage(
+        '💳 ${days == 1 ? 'Mañana' : when} es el día de pago: $title',
+        'Págala antes del ${formatLongDate(occurrence)} para no generar '
+            'intereses. Revisa en Pocket cuánto llevas gastado.',
+      );
     case ReminderKind.payment:
       if (days == 0) {
         return ReminderMessage(

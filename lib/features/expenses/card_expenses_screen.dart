@@ -153,6 +153,13 @@ class _CardExpensesScreenState extends State<CardExpensesScreen> {
               ],
               const SizedBox(height: 12),
               MonthSummary(book: book, month: _month, cardId: card.id),
+              const SizedBox(height: 12),
+              SpendingChart(
+                history: book.history(_chartEnd(_month), cardId: card.id),
+                selected: _month,
+                onSelect: (month) => setState(() => _month = month),
+                budget: card.monthlyBudget,
+              ),
               if (charges.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 CategoryBreakdown(
@@ -189,6 +196,12 @@ class _CardExpensesScreenState extends State<CardExpensesScreen> {
       },
     );
   }
+}
+
+DateTime _chartEnd(DateTime month) {
+  final current = monthOf(DateTime.now());
+  final diff = monthsBetween(month, current);
+  return diff >= 0 && diff < 6 ? current : month;
 }
 
 class _DatesRow extends StatelessWidget {

@@ -10,6 +10,7 @@ import 'card_form_screen.dart';
 import 'expense_form_screen.dart';
 import 'expense_repository.dart';
 import 'expense_widgets.dart';
+import 'subscriptions_screen.dart';
 
 Future<void> openExpenseForm(
   BuildContext context,
@@ -89,6 +90,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     if (_repository == null) {
       _repository = ExpenseRepository(DatabaseScope.of(context));
       _book = _repo.watchBook();
+      _repo.chargeDueSubscriptions().ignore();
     }
   }
 
@@ -171,6 +173,11 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   month: _month,
                   onMonth: (month) => setState(() => _month = month),
                   onOpenCard: _openCard,
+                  onSubscriptions: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SubscriptionsScreen(repository: _repo),
+                    ),
+                  ),
                   onEdit: (expense) =>
                       openExpenseForm(context, _repo, book, initial: expense),
                   onDelete: (expense) =>
@@ -188,6 +195,7 @@ class _Overview extends StatelessWidget {
     required this.month,
     required this.onMonth,
     required this.onOpenCard,
+    required this.onSubscriptions,
     required this.onEdit,
     required this.onDelete,
   });
@@ -196,6 +204,7 @@ class _Overview extends StatelessWidget {
   final DateTime month;
   final ValueChanged<DateTime> onMonth;
   final ValueChanged<PaymentCard> onOpenCard;
+  final VoidCallback onSubscriptions;
   final ValueChanged<CardExpense> onEdit;
   final ValueChanged<CardExpense> onDelete;
 
@@ -228,6 +237,17 @@ class _Overview extends StatelessWidget {
         MonthSwitcher(month: month, onChanged: onMonth),
         const SizedBox(height: 14),
         MonthSummary(book: book, month: month),
+        const SizedBox(height: 12),
+        SpendingChart(
+          history: book.history(_chartEnd(month)),
+          selected: month,
+          onSelect: onMonth,
+        ),
+        const SizedBox(height: 12),
+        SubscriptionsSummaryTile(
+          subscriptions: book.subscriptions,
+          onTap: onSubscriptions,
+        ),
         section('Tus tarjetas'),
         for (final card in book.cards)
           Padding(
@@ -260,6 +280,12 @@ class _Overview extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  static DateTime _chartEnd(DateTime month) {
+    final current = monthOf(DateTime.now());
+    final diff = monthsBetween(month, current);
+    return diff >= 0 && diff < 6 ? current : month;
   }
 
   static String _countText(int count) => switch (count) {

@@ -1052,6 +1052,21 @@ class $PaymentCardsTable extends PaymentCards
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _paymentAlertMeta = const VerificationMeta(
+    'paymentAlert',
+  );
+  @override
+  late final GeneratedColumn<bool> paymentAlert = GeneratedColumn<bool>(
+    'payment_alert',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("payment_alert" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1085,6 +1100,7 @@ class $PaymentCardsTable extends PaymentCards
     cutoffDay,
     paymentDay,
     monthlyBudget,
+    paymentAlert,
     createdAt,
     updatedAt,
   ];
@@ -1143,6 +1159,15 @@ class $PaymentCardsTable extends PaymentCards
         monthlyBudget.isAcceptableOrUnknown(
           data['monthly_budget']!,
           _monthlyBudgetMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payment_alert')) {
+      context.handle(
+        _paymentAlertMeta,
+        paymentAlert.isAcceptableOrUnknown(
+          data['payment_alert']!,
+          _paymentAlertMeta,
         ),
       );
     }
@@ -1211,6 +1236,10 @@ class $PaymentCardsTable extends PaymentCards
         DriftSqlType.int,
         data['${effectivePrefix}monthly_budget'],
       ),
+      paymentAlert: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}payment_alert'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1243,6 +1272,7 @@ class PaymentCard extends DataClass implements Insertable<PaymentCard> {
   final int? cutoffDay;
   final int? paymentDay;
   final int? monthlyBudget;
+  final bool paymentAlert;
   final DateTime createdAt;
   final DateTime updatedAt;
   const PaymentCard({
@@ -1255,6 +1285,7 @@ class PaymentCard extends DataClass implements Insertable<PaymentCard> {
     this.cutoffDay,
     this.paymentDay,
     this.monthlyBudget,
+    required this.paymentAlert,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -1284,6 +1315,7 @@ class PaymentCard extends DataClass implements Insertable<PaymentCard> {
     if (!nullToAbsent || monthlyBudget != null) {
       map['monthly_budget'] = Variable<int>(monthlyBudget);
     }
+    map['payment_alert'] = Variable<bool>(paymentAlert);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -1306,6 +1338,7 @@ class PaymentCard extends DataClass implements Insertable<PaymentCard> {
       monthlyBudget: monthlyBudget == null && nullToAbsent
           ? const Value.absent()
           : Value(monthlyBudget),
+      paymentAlert: Value(paymentAlert),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -1330,6 +1363,7 @@ class PaymentCard extends DataClass implements Insertable<PaymentCard> {
       cutoffDay: serializer.fromJson<int?>(json['cutoffDay']),
       paymentDay: serializer.fromJson<int?>(json['paymentDay']),
       monthlyBudget: serializer.fromJson<int?>(json['monthlyBudget']),
+      paymentAlert: serializer.fromJson<bool>(json['paymentAlert']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -1351,6 +1385,7 @@ class PaymentCard extends DataClass implements Insertable<PaymentCard> {
       'cutoffDay': serializer.toJson<int?>(cutoffDay),
       'paymentDay': serializer.toJson<int?>(paymentDay),
       'monthlyBudget': serializer.toJson<int?>(monthlyBudget),
+      'paymentAlert': serializer.toJson<bool>(paymentAlert),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -1366,6 +1401,7 @@ class PaymentCard extends DataClass implements Insertable<PaymentCard> {
     Value<int?> cutoffDay = const Value.absent(),
     Value<int?> paymentDay = const Value.absent(),
     Value<int?> monthlyBudget = const Value.absent(),
+    bool? paymentAlert,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => PaymentCard(
@@ -1380,6 +1416,7 @@ class PaymentCard extends DataClass implements Insertable<PaymentCard> {
     monthlyBudget: monthlyBudget.present
         ? monthlyBudget.value
         : this.monthlyBudget,
+    paymentAlert: paymentAlert ?? this.paymentAlert,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -1400,6 +1437,9 @@ class PaymentCard extends DataClass implements Insertable<PaymentCard> {
       monthlyBudget: data.monthlyBudget.present
           ? data.monthlyBudget.value
           : this.monthlyBudget,
+      paymentAlert: data.paymentAlert.present
+          ? data.paymentAlert.value
+          : this.paymentAlert,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1417,6 +1457,7 @@ class PaymentCard extends DataClass implements Insertable<PaymentCard> {
           ..write('cutoffDay: $cutoffDay, ')
           ..write('paymentDay: $paymentDay, ')
           ..write('monthlyBudget: $monthlyBudget, ')
+          ..write('paymentAlert: $paymentAlert, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1434,6 +1475,7 @@ class PaymentCard extends DataClass implements Insertable<PaymentCard> {
     cutoffDay,
     paymentDay,
     monthlyBudget,
+    paymentAlert,
     createdAt,
     updatedAt,
   );
@@ -1450,6 +1492,7 @@ class PaymentCard extends DataClass implements Insertable<PaymentCard> {
           other.cutoffDay == this.cutoffDay &&
           other.paymentDay == this.paymentDay &&
           other.monthlyBudget == this.monthlyBudget &&
+          other.paymentAlert == this.paymentAlert &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1464,6 +1507,7 @@ class PaymentCardsCompanion extends UpdateCompanion<PaymentCard> {
   final Value<int?> cutoffDay;
   final Value<int?> paymentDay;
   final Value<int?> monthlyBudget;
+  final Value<bool> paymentAlert;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -1477,6 +1521,7 @@ class PaymentCardsCompanion extends UpdateCompanion<PaymentCard> {
     this.cutoffDay = const Value.absent(),
     this.paymentDay = const Value.absent(),
     this.monthlyBudget = const Value.absent(),
+    this.paymentAlert = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1491,6 +1536,7 @@ class PaymentCardsCompanion extends UpdateCompanion<PaymentCard> {
     this.cutoffDay = const Value.absent(),
     this.paymentDay = const Value.absent(),
     this.monthlyBudget = const Value.absent(),
+    this.paymentAlert = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -1510,6 +1556,7 @@ class PaymentCardsCompanion extends UpdateCompanion<PaymentCard> {
     Expression<int>? cutoffDay,
     Expression<int>? paymentDay,
     Expression<int>? monthlyBudget,
+    Expression<bool>? paymentAlert,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -1524,6 +1571,7 @@ class PaymentCardsCompanion extends UpdateCompanion<PaymentCard> {
       if (cutoffDay != null) 'cutoff_day': cutoffDay,
       if (paymentDay != null) 'payment_day': paymentDay,
       if (monthlyBudget != null) 'monthly_budget': monthlyBudget,
+      if (paymentAlert != null) 'payment_alert': paymentAlert,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1540,6 +1588,7 @@ class PaymentCardsCompanion extends UpdateCompanion<PaymentCard> {
     Value<int?>? cutoffDay,
     Value<int?>? paymentDay,
     Value<int?>? monthlyBudget,
+    Value<bool>? paymentAlert,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -1554,6 +1603,7 @@ class PaymentCardsCompanion extends UpdateCompanion<PaymentCard> {
       cutoffDay: cutoffDay ?? this.cutoffDay,
       paymentDay: paymentDay ?? this.paymentDay,
       monthlyBudget: monthlyBudget ?? this.monthlyBudget,
+      paymentAlert: paymentAlert ?? this.paymentAlert,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -1594,6 +1644,9 @@ class PaymentCardsCompanion extends UpdateCompanion<PaymentCard> {
     if (monthlyBudget.present) {
       map['monthly_budget'] = Variable<int>(monthlyBudget.value);
     }
+    if (paymentAlert.present) {
+      map['payment_alert'] = Variable<bool>(paymentAlert.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1618,6 +1671,7 @@ class PaymentCardsCompanion extends UpdateCompanion<PaymentCard> {
           ..write('cutoffDay: $cutoffDay, ')
           ..write('paymentDay: $paymentDay, ')
           ..write('monthlyBudget: $monthlyBudget, ')
+          ..write('paymentAlert: $paymentAlert, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -1712,6 +1766,17 @@ class $CardExpensesTable extends CardExpenses
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _subscriptionIdMeta = const VerificationMeta(
+    'subscriptionId',
+  );
+  @override
+  late final GeneratedColumn<String> subscriptionId = GeneratedColumn<String>(
+    'subscription_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1744,6 +1809,7 @@ class $CardExpensesTable extends CardExpenses
     spentAt,
     installments,
     notes,
+    subscriptionId,
     createdAt,
     updatedAt,
   ];
@@ -1814,6 +1880,15 @@ class $CardExpensesTable extends CardExpenses
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('subscription_id')) {
+      context.handle(
+        _subscriptionIdMeta,
+        subscriptionId.isAcceptableOrUnknown(
+          data['subscription_id']!,
+          _subscriptionIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1873,6 +1948,10 @@ class $CardExpensesTable extends CardExpenses
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      subscriptionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subscription_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1904,6 +1983,7 @@ class CardExpense extends DataClass implements Insertable<CardExpense> {
   final DateTime spentAt;
   final int installments;
   final String notes;
+  final String? subscriptionId;
   final DateTime createdAt;
   final DateTime updatedAt;
   const CardExpense({
@@ -1915,6 +1995,7 @@ class CardExpense extends DataClass implements Insertable<CardExpense> {
     required this.spentAt,
     required this.installments,
     required this.notes,
+    this.subscriptionId,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -1933,6 +2014,9 @@ class CardExpense extends DataClass implements Insertable<CardExpense> {
     map['spent_at'] = Variable<DateTime>(spentAt);
     map['installments'] = Variable<int>(installments);
     map['notes'] = Variable<String>(notes);
+    if (!nullToAbsent || subscriptionId != null) {
+      map['subscription_id'] = Variable<String>(subscriptionId);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -1948,6 +2032,9 @@ class CardExpense extends DataClass implements Insertable<CardExpense> {
       spentAt: Value(spentAt),
       installments: Value(installments),
       notes: Value(notes),
+      subscriptionId: subscriptionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subscriptionId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -1969,6 +2056,7 @@ class CardExpense extends DataClass implements Insertable<CardExpense> {
       spentAt: serializer.fromJson<DateTime>(json['spentAt']),
       installments: serializer.fromJson<int>(json['installments']),
       notes: serializer.fromJson<String>(json['notes']),
+      subscriptionId: serializer.fromJson<String?>(json['subscriptionId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -1987,6 +2075,7 @@ class CardExpense extends DataClass implements Insertable<CardExpense> {
       'spentAt': serializer.toJson<DateTime>(spentAt),
       'installments': serializer.toJson<int>(installments),
       'notes': serializer.toJson<String>(notes),
+      'subscriptionId': serializer.toJson<String?>(subscriptionId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -2001,6 +2090,7 @@ class CardExpense extends DataClass implements Insertable<CardExpense> {
     DateTime? spentAt,
     int? installments,
     String? notes,
+    Value<String?> subscriptionId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => CardExpense(
@@ -2012,6 +2102,9 @@ class CardExpense extends DataClass implements Insertable<CardExpense> {
     spentAt: spentAt ?? this.spentAt,
     installments: installments ?? this.installments,
     notes: notes ?? this.notes,
+    subscriptionId: subscriptionId.present
+        ? subscriptionId.value
+        : this.subscriptionId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -2029,6 +2122,9 @@ class CardExpense extends DataClass implements Insertable<CardExpense> {
           ? data.installments.value
           : this.installments,
       notes: data.notes.present ? data.notes.value : this.notes,
+      subscriptionId: data.subscriptionId.present
+          ? data.subscriptionId.value
+          : this.subscriptionId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -2045,6 +2141,7 @@ class CardExpense extends DataClass implements Insertable<CardExpense> {
           ..write('spentAt: $spentAt, ')
           ..write('installments: $installments, ')
           ..write('notes: $notes, ')
+          ..write('subscriptionId: $subscriptionId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2061,6 +2158,7 @@ class CardExpense extends DataClass implements Insertable<CardExpense> {
     spentAt,
     installments,
     notes,
+    subscriptionId,
     createdAt,
     updatedAt,
   );
@@ -2076,6 +2174,7 @@ class CardExpense extends DataClass implements Insertable<CardExpense> {
           other.spentAt == this.spentAt &&
           other.installments == this.installments &&
           other.notes == this.notes &&
+          other.subscriptionId == this.subscriptionId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -2089,6 +2188,7 @@ class CardExpensesCompanion extends UpdateCompanion<CardExpense> {
   final Value<DateTime> spentAt;
   final Value<int> installments;
   final Value<String> notes;
+  final Value<String?> subscriptionId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -2101,6 +2201,7 @@ class CardExpensesCompanion extends UpdateCompanion<CardExpense> {
     this.spentAt = const Value.absent(),
     this.installments = const Value.absent(),
     this.notes = const Value.absent(),
+    this.subscriptionId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2114,6 +2215,7 @@ class CardExpensesCompanion extends UpdateCompanion<CardExpense> {
     required DateTime spentAt,
     this.installments = const Value.absent(),
     this.notes = const Value.absent(),
+    this.subscriptionId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -2134,6 +2236,7 @@ class CardExpensesCompanion extends UpdateCompanion<CardExpense> {
     Expression<DateTime>? spentAt,
     Expression<int>? installments,
     Expression<String>? notes,
+    Expression<String>? subscriptionId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -2147,6 +2250,7 @@ class CardExpensesCompanion extends UpdateCompanion<CardExpense> {
       if (spentAt != null) 'spent_at': spentAt,
       if (installments != null) 'installments': installments,
       if (notes != null) 'notes': notes,
+      if (subscriptionId != null) 'subscription_id': subscriptionId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -2162,6 +2266,7 @@ class CardExpensesCompanion extends UpdateCompanion<CardExpense> {
     Value<DateTime>? spentAt,
     Value<int>? installments,
     Value<String>? notes,
+    Value<String?>? subscriptionId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -2175,6 +2280,7 @@ class CardExpensesCompanion extends UpdateCompanion<CardExpense> {
       spentAt: spentAt ?? this.spentAt,
       installments: installments ?? this.installments,
       notes: notes ?? this.notes,
+      subscriptionId: subscriptionId ?? this.subscriptionId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -2210,6 +2316,9 @@ class CardExpensesCompanion extends UpdateCompanion<CardExpense> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (subscriptionId.present) {
+      map['subscription_id'] = Variable<String>(subscriptionId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2233,6 +2342,7 @@ class CardExpensesCompanion extends UpdateCompanion<CardExpense> {
           ..write('spentAt: $spentAt, ')
           ..write('installments: $installments, ')
           ..write('notes: $notes, ')
+          ..write('subscriptionId: $subscriptionId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -3920,6 +4030,15 @@ class $RemindersTable extends Reminders
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _cardIdMeta = const VerificationMeta('cardId');
+  @override
+  late final GeneratedColumn<String> cardId = GeneratedColumn<String>(
+    'card_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
@@ -3964,6 +4083,7 @@ class $RemindersTable extends Reminders
     enabled,
     doneAt,
     documentId,
+    cardId,
     notes,
     createdAt,
     updatedAt,
@@ -4032,6 +4152,12 @@ class $RemindersTable extends Reminders
       context.handle(
         _documentIdMeta,
         documentId.isAcceptableOrUnknown(data['document_id']!, _documentIdMeta),
+      );
+    }
+    if (data.containsKey('card_id')) {
+      context.handle(
+        _cardIdMeta,
+        cardId.isAcceptableOrUnknown(data['card_id']!, _cardIdMeta),
       );
     }
     if (data.containsKey('notes')) {
@@ -4109,6 +4235,10 @@ class $RemindersTable extends Reminders
         DriftSqlType.string,
         data['${effectivePrefix}document_id'],
       ),
+      cardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}card_id'],
+      ),
       notes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
@@ -4146,6 +4276,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
   final bool enabled;
   final DateTime? doneAt;
   final String? documentId;
+  final String? cardId;
   final String notes;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -4160,6 +4291,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     required this.enabled,
     this.doneAt,
     this.documentId,
+    this.cardId,
     required this.notes,
     required this.createdAt,
     required this.updatedAt,
@@ -4189,6 +4321,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     if (!nullToAbsent || documentId != null) {
       map['document_id'] = Variable<String>(documentId);
     }
+    if (!nullToAbsent || cardId != null) {
+      map['card_id'] = Variable<String>(cardId);
+    }
     map['notes'] = Variable<String>(notes);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -4211,6 +4346,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       documentId: documentId == null && nullToAbsent
           ? const Value.absent()
           : Value(documentId),
+      cardId: cardId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cardId),
       notes: Value(notes),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -4237,6 +4375,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       enabled: serializer.fromJson<bool>(json['enabled']),
       doneAt: serializer.fromJson<DateTime?>(json['doneAt']),
       documentId: serializer.fromJson<String?>(json['documentId']),
+      cardId: serializer.fromJson<String?>(json['cardId']),
       notes: serializer.fromJson<String>(json['notes']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -4260,6 +4399,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       'enabled': serializer.toJson<bool>(enabled),
       'doneAt': serializer.toJson<DateTime?>(doneAt),
       'documentId': serializer.toJson<String?>(documentId),
+      'cardId': serializer.toJson<String?>(cardId),
       'notes': serializer.toJson<String>(notes),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -4277,6 +4417,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     bool? enabled,
     Value<DateTime?> doneAt = const Value.absent(),
     Value<String?> documentId = const Value.absent(),
+    Value<String?> cardId = const Value.absent(),
     String? notes,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -4291,6 +4432,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     enabled: enabled ?? this.enabled,
     doneAt: doneAt.present ? doneAt.value : this.doneAt,
     documentId: documentId.present ? documentId.value : this.documentId,
+    cardId: cardId.present ? cardId.value : this.cardId,
     notes: notes ?? this.notes,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -4311,6 +4453,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       documentId: data.documentId.present
           ? data.documentId.value
           : this.documentId,
+      cardId: data.cardId.present ? data.cardId.value : this.cardId,
       notes: data.notes.present ? data.notes.value : this.notes,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -4330,6 +4473,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('enabled: $enabled, ')
           ..write('doneAt: $doneAt, ')
           ..write('documentId: $documentId, ')
+          ..write('cardId: $cardId, ')
           ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -4349,6 +4493,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     enabled,
     doneAt,
     documentId,
+    cardId,
     notes,
     createdAt,
     updatedAt,
@@ -4367,6 +4512,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.enabled == this.enabled &&
           other.doneAt == this.doneAt &&
           other.documentId == this.documentId &&
+          other.cardId == this.cardId &&
           other.notes == this.notes &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -4383,6 +4529,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<bool> enabled;
   final Value<DateTime?> doneAt;
   final Value<String?> documentId;
+  final Value<String?> cardId;
   final Value<String> notes;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -4398,6 +4545,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.enabled = const Value.absent(),
     this.doneAt = const Value.absent(),
     this.documentId = const Value.absent(),
+    this.cardId = const Value.absent(),
     this.notes = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -4414,6 +4562,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.enabled = const Value.absent(),
     this.doneAt = const Value.absent(),
     this.documentId = const Value.absent(),
+    this.cardId = const Value.absent(),
     this.notes = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -4436,6 +4585,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<bool>? enabled,
     Expression<DateTime>? doneAt,
     Expression<String>? documentId,
+    Expression<String>? cardId,
     Expression<String>? notes,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -4452,6 +4602,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       if (enabled != null) 'enabled': enabled,
       if (doneAt != null) 'done_at': doneAt,
       if (documentId != null) 'document_id': documentId,
+      if (cardId != null) 'card_id': cardId,
       if (notes != null) 'notes': notes,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -4470,6 +4621,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Value<bool>? enabled,
     Value<DateTime?>? doneAt,
     Value<String?>? documentId,
+    Value<String?>? cardId,
     Value<String>? notes,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -4486,6 +4638,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       enabled: enabled ?? this.enabled,
       doneAt: doneAt ?? this.doneAt,
       documentId: documentId ?? this.documentId,
+      cardId: cardId ?? this.cardId,
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -4530,6 +4683,9 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     if (documentId.present) {
       map['document_id'] = Variable<String>(documentId.value);
     }
+    if (cardId.present) {
+      map['card_id'] = Variable<String>(cardId.value);
+    }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
@@ -4558,6 +4714,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('enabled: $enabled, ')
           ..write('doneAt: $doneAt, ')
           ..write('documentId: $documentId, ')
+          ..write('cardId: $cardId, ')
           ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -5628,6 +5785,677 @@ class DocumentPhotosCompanion extends UpdateCompanion<DocumentPhoto> {
   }
 }
 
+class $SubscriptionsTable extends Subscriptions
+    with TableInfo<$SubscriptionsTable, Subscription> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SubscriptionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cardIdMeta = const VerificationMeta('cardId');
+  @override
+  late final GeneratedColumn<String> cardId = GeneratedColumn<String>(
+    'card_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ExpenseCategory, String>
+  category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<ExpenseCategory>($SubscriptionsTable.$convertercategory);
+  static const VerificationMeta _chargeDayMeta = const VerificationMeta(
+    'chargeDay',
+  );
+  @override
+  late final GeneratedColumn<int> chargeDay = GeneratedColumn<int>(
+    'charge_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _firstChargeAtMeta = const VerificationMeta(
+    'firstChargeAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> firstChargeAt =
+      GeneratedColumn<DateTime>(
+        'first_charge_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _chargedThroughMeta = const VerificationMeta(
+    'chargedThrough',
+  );
+  @override
+  late final GeneratedColumn<DateTime> chargedThrough =
+      GeneratedColumn<DateTime>(
+        'charged_through',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _activeMeta = const VerificationMeta('active');
+  @override
+  late final GeneratedColumn<bool> active = GeneratedColumn<bool>(
+    'active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    cardId,
+    name,
+    amount,
+    category,
+    chargeDay,
+    firstChargeAt,
+    chargedThrough,
+    active,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'subscriptions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Subscription> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('card_id')) {
+      context.handle(
+        _cardIdMeta,
+        cardId.isAcceptableOrUnknown(data['card_id']!, _cardIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cardIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('charge_day')) {
+      context.handle(
+        _chargeDayMeta,
+        chargeDay.isAcceptableOrUnknown(data['charge_day']!, _chargeDayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_chargeDayMeta);
+    }
+    if (data.containsKey('first_charge_at')) {
+      context.handle(
+        _firstChargeAtMeta,
+        firstChargeAt.isAcceptableOrUnknown(
+          data['first_charge_at']!,
+          _firstChargeAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_firstChargeAtMeta);
+    }
+    if (data.containsKey('charged_through')) {
+      context.handle(
+        _chargedThroughMeta,
+        chargedThrough.isAcceptableOrUnknown(
+          data['charged_through']!,
+          _chargedThroughMeta,
+        ),
+      );
+    }
+    if (data.containsKey('active')) {
+      context.handle(
+        _activeMeta,
+        active.isAcceptableOrUnknown(data['active']!, _activeMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Subscription map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Subscription(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      cardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}card_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      category: $SubscriptionsTable.$convertercategory.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}category'],
+        )!,
+      ),
+      chargeDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}charge_day'],
+      )!,
+      firstChargeAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}first_charge_at'],
+      )!,
+      chargedThrough: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}charged_through'],
+      ),
+      active: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}active'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SubscriptionsTable createAlias(String alias) {
+    return $SubscriptionsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ExpenseCategory, String, String>
+  $convertercategory = const EnumNameConverter<ExpenseCategory>(
+    ExpenseCategory.values,
+  );
+}
+
+class Subscription extends DataClass implements Insertable<Subscription> {
+  final String id;
+  final String cardId;
+  final String name;
+  final int amount;
+  final ExpenseCategory category;
+  final int chargeDay;
+  final DateTime firstChargeAt;
+  final DateTime? chargedThrough;
+  final bool active;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const Subscription({
+    required this.id,
+    required this.cardId,
+    required this.name,
+    required this.amount,
+    required this.category,
+    required this.chargeDay,
+    required this.firstChargeAt,
+    this.chargedThrough,
+    required this.active,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['card_id'] = Variable<String>(cardId);
+    map['name'] = Variable<String>(name);
+    map['amount'] = Variable<int>(amount);
+    {
+      map['category'] = Variable<String>(
+        $SubscriptionsTable.$convertercategory.toSql(category),
+      );
+    }
+    map['charge_day'] = Variable<int>(chargeDay);
+    map['first_charge_at'] = Variable<DateTime>(firstChargeAt);
+    if (!nullToAbsent || chargedThrough != null) {
+      map['charged_through'] = Variable<DateTime>(chargedThrough);
+    }
+    map['active'] = Variable<bool>(active);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  SubscriptionsCompanion toCompanion(bool nullToAbsent) {
+    return SubscriptionsCompanion(
+      id: Value(id),
+      cardId: Value(cardId),
+      name: Value(name),
+      amount: Value(amount),
+      category: Value(category),
+      chargeDay: Value(chargeDay),
+      firstChargeAt: Value(firstChargeAt),
+      chargedThrough: chargedThrough == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chargedThrough),
+      active: Value(active),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Subscription.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Subscription(
+      id: serializer.fromJson<String>(json['id']),
+      cardId: serializer.fromJson<String>(json['cardId']),
+      name: serializer.fromJson<String>(json['name']),
+      amount: serializer.fromJson<int>(json['amount']),
+      category: $SubscriptionsTable.$convertercategory.fromJson(
+        serializer.fromJson<String>(json['category']),
+      ),
+      chargeDay: serializer.fromJson<int>(json['chargeDay']),
+      firstChargeAt: serializer.fromJson<DateTime>(json['firstChargeAt']),
+      chargedThrough: serializer.fromJson<DateTime?>(json['chargedThrough']),
+      active: serializer.fromJson<bool>(json['active']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'cardId': serializer.toJson<String>(cardId),
+      'name': serializer.toJson<String>(name),
+      'amount': serializer.toJson<int>(amount),
+      'category': serializer.toJson<String>(
+        $SubscriptionsTable.$convertercategory.toJson(category),
+      ),
+      'chargeDay': serializer.toJson<int>(chargeDay),
+      'firstChargeAt': serializer.toJson<DateTime>(firstChargeAt),
+      'chargedThrough': serializer.toJson<DateTime?>(chargedThrough),
+      'active': serializer.toJson<bool>(active),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  Subscription copyWith({
+    String? id,
+    String? cardId,
+    String? name,
+    int? amount,
+    ExpenseCategory? category,
+    int? chargeDay,
+    DateTime? firstChargeAt,
+    Value<DateTime?> chargedThrough = const Value.absent(),
+    bool? active,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => Subscription(
+    id: id ?? this.id,
+    cardId: cardId ?? this.cardId,
+    name: name ?? this.name,
+    amount: amount ?? this.amount,
+    category: category ?? this.category,
+    chargeDay: chargeDay ?? this.chargeDay,
+    firstChargeAt: firstChargeAt ?? this.firstChargeAt,
+    chargedThrough: chargedThrough.present
+        ? chargedThrough.value
+        : this.chargedThrough,
+    active: active ?? this.active,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  Subscription copyWithCompanion(SubscriptionsCompanion data) {
+    return Subscription(
+      id: data.id.present ? data.id.value : this.id,
+      cardId: data.cardId.present ? data.cardId.value : this.cardId,
+      name: data.name.present ? data.name.value : this.name,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      category: data.category.present ? data.category.value : this.category,
+      chargeDay: data.chargeDay.present ? data.chargeDay.value : this.chargeDay,
+      firstChargeAt: data.firstChargeAt.present
+          ? data.firstChargeAt.value
+          : this.firstChargeAt,
+      chargedThrough: data.chargedThrough.present
+          ? data.chargedThrough.value
+          : this.chargedThrough,
+      active: data.active.present ? data.active.value : this.active,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Subscription(')
+          ..write('id: $id, ')
+          ..write('cardId: $cardId, ')
+          ..write('name: $name, ')
+          ..write('amount: $amount, ')
+          ..write('category: $category, ')
+          ..write('chargeDay: $chargeDay, ')
+          ..write('firstChargeAt: $firstChargeAt, ')
+          ..write('chargedThrough: $chargedThrough, ')
+          ..write('active: $active, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    cardId,
+    name,
+    amount,
+    category,
+    chargeDay,
+    firstChargeAt,
+    chargedThrough,
+    active,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Subscription &&
+          other.id == this.id &&
+          other.cardId == this.cardId &&
+          other.name == this.name &&
+          other.amount == this.amount &&
+          other.category == this.category &&
+          other.chargeDay == this.chargeDay &&
+          other.firstChargeAt == this.firstChargeAt &&
+          other.chargedThrough == this.chargedThrough &&
+          other.active == this.active &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
+  final Value<String> id;
+  final Value<String> cardId;
+  final Value<String> name;
+  final Value<int> amount;
+  final Value<ExpenseCategory> category;
+  final Value<int> chargeDay;
+  final Value<DateTime> firstChargeAt;
+  final Value<DateTime?> chargedThrough;
+  final Value<bool> active;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const SubscriptionsCompanion({
+    this.id = const Value.absent(),
+    this.cardId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.category = const Value.absent(),
+    this.chargeDay = const Value.absent(),
+    this.firstChargeAt = const Value.absent(),
+    this.chargedThrough = const Value.absent(),
+    this.active = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SubscriptionsCompanion.insert({
+    required String id,
+    required String cardId,
+    required String name,
+    required int amount,
+    required ExpenseCategory category,
+    required int chargeDay,
+    required DateTime firstChargeAt,
+    this.chargedThrough = const Value.absent(),
+    this.active = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       cardId = Value(cardId),
+       name = Value(name),
+       amount = Value(amount),
+       category = Value(category),
+       chargeDay = Value(chargeDay),
+       firstChargeAt = Value(firstChargeAt),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<Subscription> custom({
+    Expression<String>? id,
+    Expression<String>? cardId,
+    Expression<String>? name,
+    Expression<int>? amount,
+    Expression<String>? category,
+    Expression<int>? chargeDay,
+    Expression<DateTime>? firstChargeAt,
+    Expression<DateTime>? chargedThrough,
+    Expression<bool>? active,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (cardId != null) 'card_id': cardId,
+      if (name != null) 'name': name,
+      if (amount != null) 'amount': amount,
+      if (category != null) 'category': category,
+      if (chargeDay != null) 'charge_day': chargeDay,
+      if (firstChargeAt != null) 'first_charge_at': firstChargeAt,
+      if (chargedThrough != null) 'charged_through': chargedThrough,
+      if (active != null) 'active': active,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SubscriptionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? cardId,
+    Value<String>? name,
+    Value<int>? amount,
+    Value<ExpenseCategory>? category,
+    Value<int>? chargeDay,
+    Value<DateTime>? firstChargeAt,
+    Value<DateTime?>? chargedThrough,
+    Value<bool>? active,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return SubscriptionsCompanion(
+      id: id ?? this.id,
+      cardId: cardId ?? this.cardId,
+      name: name ?? this.name,
+      amount: amount ?? this.amount,
+      category: category ?? this.category,
+      chargeDay: chargeDay ?? this.chargeDay,
+      firstChargeAt: firstChargeAt ?? this.firstChargeAt,
+      chargedThrough: chargedThrough ?? this.chargedThrough,
+      active: active ?? this.active,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (cardId.present) {
+      map['card_id'] = Variable<String>(cardId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(
+        $SubscriptionsTable.$convertercategory.toSql(category.value),
+      );
+    }
+    if (chargeDay.present) {
+      map['charge_day'] = Variable<int>(chargeDay.value);
+    }
+    if (firstChargeAt.present) {
+      map['first_charge_at'] = Variable<DateTime>(firstChargeAt.value);
+    }
+    if (chargedThrough.present) {
+      map['charged_through'] = Variable<DateTime>(chargedThrough.value);
+    }
+    if (active.present) {
+      map['active'] = Variable<bool>(active.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubscriptionsCompanion(')
+          ..write('id: $id, ')
+          ..write('cardId: $cardId, ')
+          ..write('name: $name, ')
+          ..write('amount: $amount, ')
+          ..write('category: $category, ')
+          ..write('chargeDay: $chargeDay, ')
+          ..write('firstChargeAt: $firstChargeAt, ')
+          ..write('chargedThrough: $chargedThrough, ')
+          ..write('active: $active, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$PocketDatabase extends GeneratedDatabase {
   _$PocketDatabase(QueryExecutor e) : super(e);
   $PocketDatabaseManager get managers => $PocketDatabaseManager(this);
@@ -5644,6 +6472,7 @@ abstract class _$PocketDatabase extends GeneratedDatabase {
   late final $RemindersTable reminders = $RemindersTable(this);
   late final $DocumentsTable documents = $DocumentsTable(this);
   late final $DocumentPhotosTable documentPhotos = $DocumentPhotosTable(this);
+  late final $SubscriptionsTable subscriptions = $SubscriptionsTable(this);
   late final Index personalPasswordsTitle = Index(
     'personal_passwords_title',
     'CREATE INDEX personal_passwords_title ON personal_passwords (title)',
@@ -5683,6 +6512,7 @@ abstract class _$PocketDatabase extends GeneratedDatabase {
     reminders,
     documents,
     documentPhotos,
+    subscriptions,
     personalPasswordsTitle,
     passwordHistoryEntry,
     cardExpensesCard,
@@ -6329,6 +7159,7 @@ typedef $$PaymentCardsTableCreateCompanionBuilder =
       Value<int?> cutoffDay,
       Value<int?> paymentDay,
       Value<int?> monthlyBudget,
+      Value<bool> paymentAlert,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -6344,6 +7175,7 @@ typedef $$PaymentCardsTableUpdateCompanionBuilder =
       Value<int?> cutoffDay,
       Value<int?> paymentDay,
       Value<int?> monthlyBudget,
+      Value<bool> paymentAlert,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -6402,6 +7234,11 @@ class $$PaymentCardsTableFilterComposer
 
   ColumnFilters<int> get monthlyBudget => $composableBuilder(
     column: $table.monthlyBudget,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get paymentAlert => $composableBuilder(
+    column: $table.paymentAlert,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6470,6 +7307,11 @@ class $$PaymentCardsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get paymentAlert => $composableBuilder(
+    column: $table.paymentAlert,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -6523,6 +7365,11 @@ class $$PaymentCardsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get paymentAlert => $composableBuilder(
+    column: $table.paymentAlert,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -6570,6 +7417,7 @@ class $$PaymentCardsTableTableManager
                 Value<int?> cutoffDay = const Value.absent(),
                 Value<int?> paymentDay = const Value.absent(),
                 Value<int?> monthlyBudget = const Value.absent(),
+                Value<bool> paymentAlert = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6583,6 +7431,7 @@ class $$PaymentCardsTableTableManager
                 cutoffDay: cutoffDay,
                 paymentDay: paymentDay,
                 monthlyBudget: monthlyBudget,
+                paymentAlert: paymentAlert,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -6598,6 +7447,7 @@ class $$PaymentCardsTableTableManager
                 Value<int?> cutoffDay = const Value.absent(),
                 Value<int?> paymentDay = const Value.absent(),
                 Value<int?> monthlyBudget = const Value.absent(),
+                Value<bool> paymentAlert = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -6611,6 +7461,7 @@ class $$PaymentCardsTableTableManager
                 cutoffDay: cutoffDay,
                 paymentDay: paymentDay,
                 monthlyBudget: monthlyBudget,
+                paymentAlert: paymentAlert,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -6659,6 +7510,7 @@ typedef $$CardExpensesTableCreateCompanionBuilder =
       required DateTime spentAt,
       Value<int> installments,
       Value<String> notes,
+      Value<String?> subscriptionId,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -6673,6 +7525,7 @@ typedef $$CardExpensesTableUpdateCompanionBuilder =
       Value<DateTime> spentAt,
       Value<int> installments,
       Value<String> notes,
+      Value<String?> subscriptionId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -6725,6 +7578,11 @@ class $$CardExpensesTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subscriptionId => $composableBuilder(
+    column: $table.subscriptionId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6788,6 +7646,11 @@ class $$CardExpensesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get subscriptionId => $composableBuilder(
+    column: $table.subscriptionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -6836,6 +7699,11 @@ class $$CardExpensesTableAnnotationComposer
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<String> get subscriptionId => $composableBuilder(
+    column: $table.subscriptionId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -6882,6 +7750,7 @@ class $$CardExpensesTableTableManager
                 Value<DateTime> spentAt = const Value.absent(),
                 Value<int> installments = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String?> subscriptionId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6894,6 +7763,7 @@ class $$CardExpensesTableTableManager
                 spentAt: spentAt,
                 installments: installments,
                 notes: notes,
+                subscriptionId: subscriptionId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -6908,6 +7778,7 @@ class $$CardExpensesTableTableManager
                 required DateTime spentAt,
                 Value<int> installments = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String?> subscriptionId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -6920,6 +7791,7 @@ class $$CardExpensesTableTableManager
                 spentAt: spentAt,
                 installments: installments,
                 notes: notes,
+                subscriptionId: subscriptionId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -7777,6 +8649,7 @@ typedef $$RemindersTableCreateCompanionBuilder = RemindersCompanion Function({
   Value<bool> enabled,
   Value<DateTime?> doneAt,
   Value<String?> documentId,
+  Value<String?> cardId,
   Value<String> notes,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -7793,6 +8666,7 @@ typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
   Value<bool> enabled,
   Value<DateTime?> doneAt,
   Value<String?> documentId,
+  Value<String?> cardId,
   Value<String> notes,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -7857,6 +8731,11 @@ class $$RemindersTableFilterComposer
 
   ColumnFilters<String> get documentId => $composableBuilder(
     column: $table.documentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cardId => $composableBuilder(
+    column: $table.cardId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7935,6 +8814,11 @@ class $$RemindersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get cardId => $composableBuilder(
+    column: $table.cardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get notes => $composableBuilder(
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
@@ -7994,6 +8878,9 @@ class $$RemindersTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get cardId =>
+      $composableBuilder(column: $table.cardId, builder: (column) => column);
+
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
@@ -8045,6 +8932,7 @@ class $$RemindersTableTableManager
                 Value<bool> enabled = const Value.absent(),
                 Value<DateTime?> doneAt = const Value.absent(),
                 Value<String?> documentId = const Value.absent(),
+                Value<String?> cardId = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -8060,6 +8948,7 @@ class $$RemindersTableTableManager
                 enabled: enabled,
                 doneAt: doneAt,
                 documentId: documentId,
+                cardId: cardId,
                 notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -8077,6 +8966,7 @@ class $$RemindersTableTableManager
                 Value<bool> enabled = const Value.absent(),
                 Value<DateTime?> doneAt = const Value.absent(),
                 Value<String?> documentId = const Value.absent(),
+                Value<String?> cardId = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -8092,6 +8982,7 @@ class $$RemindersTableTableManager
                 enabled: enabled,
                 doneAt: doneAt,
                 documentId: documentId,
+                cardId: cardId,
                 notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -8686,6 +9577,336 @@ typedef $$DocumentPhotosTableProcessedTableManager =
       DocumentPhoto,
       PrefetchHooks Function()
     >;
+typedef $$SubscriptionsTableCreateCompanionBuilder =
+    SubscriptionsCompanion Function({
+      required String id,
+      required String cardId,
+      required String name,
+      required int amount,
+      required ExpenseCategory category,
+      required int chargeDay,
+      required DateTime firstChargeAt,
+      Value<DateTime?> chargedThrough,
+      Value<bool> active,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$SubscriptionsTableUpdateCompanionBuilder =
+    SubscriptionsCompanion Function({
+      Value<String> id,
+      Value<String> cardId,
+      Value<String> name,
+      Value<int> amount,
+      Value<ExpenseCategory> category,
+      Value<int> chargeDay,
+      Value<DateTime> firstChargeAt,
+      Value<DateTime?> chargedThrough,
+      Value<bool> active,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$SubscriptionsTableFilterComposer
+    extends Composer<_$PocketDatabase, $SubscriptionsTable> {
+  $$SubscriptionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cardId => $composableBuilder(
+    column: $table.cardId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ExpenseCategory, ExpenseCategory, String>
+  get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get chargeDay => $composableBuilder(
+    column: $table.chargeDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get firstChargeAt => $composableBuilder(
+    column: $table.firstChargeAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get chargedThrough => $composableBuilder(
+    column: $table.chargedThrough,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SubscriptionsTableOrderingComposer
+    extends Composer<_$PocketDatabase, $SubscriptionsTable> {
+  $$SubscriptionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cardId => $composableBuilder(
+    column: $table.cardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get chargeDay => $composableBuilder(
+    column: $table.chargeDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get firstChargeAt => $composableBuilder(
+    column: $table.firstChargeAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get chargedThrough => $composableBuilder(
+    column: $table.chargedThrough,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SubscriptionsTableAnnotationComposer
+    extends Composer<_$PocketDatabase, $SubscriptionsTable> {
+  $$SubscriptionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get cardId =>
+      $composableBuilder(column: $table.cardId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ExpenseCategory, String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<int> get chargeDay =>
+      $composableBuilder(column: $table.chargeDay, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get firstChargeAt => $composableBuilder(
+    column: $table.firstChargeAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get chargedThrough => $composableBuilder(
+    column: $table.chargedThrough,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get active =>
+      $composableBuilder(column: $table.active, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$SubscriptionsTableTableManager
+    extends
+        RootTableManager<
+          _$PocketDatabase,
+          $SubscriptionsTable,
+          Subscription,
+          $$SubscriptionsTableFilterComposer,
+          $$SubscriptionsTableOrderingComposer,
+          $$SubscriptionsTableAnnotationComposer,
+          $$SubscriptionsTableCreateCompanionBuilder,
+          $$SubscriptionsTableUpdateCompanionBuilder,
+          (
+            Subscription,
+            BaseReferences<_$PocketDatabase, $SubscriptionsTable, Subscription>,
+          ),
+          Subscription,
+          PrefetchHooks Function()
+        > {
+  $$SubscriptionsTableTableManager(
+    _$PocketDatabase db,
+    $SubscriptionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SubscriptionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SubscriptionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SubscriptionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> cardId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<ExpenseCategory> category = const Value.absent(),
+                Value<int> chargeDay = const Value.absent(),
+                Value<DateTime> firstChargeAt = const Value.absent(),
+                Value<DateTime?> chargedThrough = const Value.absent(),
+                Value<bool> active = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SubscriptionsCompanion(
+                id: id,
+                cardId: cardId,
+                name: name,
+                amount: amount,
+                category: category,
+                chargeDay: chargeDay,
+                firstChargeAt: firstChargeAt,
+                chargedThrough: chargedThrough,
+                active: active,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String cardId,
+                required String name,
+                required int amount,
+                required ExpenseCategory category,
+                required int chargeDay,
+                required DateTime firstChargeAt,
+                Value<DateTime?> chargedThrough = const Value.absent(),
+                Value<bool> active = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SubscriptionsCompanion.insert(
+                id: id,
+                cardId: cardId,
+                name: name,
+                amount: amount,
+                category: category,
+                chargeDay: chargeDay,
+                firstChargeAt: firstChargeAt,
+                chargedThrough: chargedThrough,
+                active: active,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SubscriptionsTable, Subscription>(table),
+                  BaseReferences<
+                    _$PocketDatabase,
+                    $SubscriptionsTable,
+                    Subscription
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SubscriptionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PocketDatabase,
+      $SubscriptionsTable,
+      Subscription,
+      $$SubscriptionsTableFilterComposer,
+      $$SubscriptionsTableOrderingComposer,
+      $$SubscriptionsTableAnnotationComposer,
+      $$SubscriptionsTableCreateCompanionBuilder,
+      $$SubscriptionsTableUpdateCompanionBuilder,
+      (
+        Subscription,
+        BaseReferences<_$PocketDatabase, $SubscriptionsTable, Subscription>,
+      ),
+      Subscription,
+      PrefetchHooks Function()
+    >;
 
 class $PocketDatabaseManager {
   final _$PocketDatabase _db;
@@ -8710,4 +9931,6 @@ class $PocketDatabaseManager {
       $$DocumentsTableTableManager(_db, _db.documents);
   $$DocumentPhotosTableTableManager get documentPhotos =>
       $$DocumentPhotosTableTableManager(_db, _db.documentPhotos);
+  $$SubscriptionsTableTableManager get subscriptions =>
+      $$SubscriptionsTableTableManager(_db, _db.subscriptions);
 }

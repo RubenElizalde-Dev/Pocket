@@ -66,6 +66,7 @@ class PaymentCards extends Table {
   IntColumn get cutoffDay => integer().nullable()();
   IntColumn get paymentDay => integer().nullable()();
   IntColumn get monthlyBudget => integer().nullable()();
+  BoolColumn get paymentAlert => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -84,6 +85,25 @@ class CardExpenses extends Table {
   DateTimeColumn get spentAt => dateTime()();
   IntColumn get installments => integer().withDefault(const Constant(1))();
   TextColumn get notes => text().withDefault(const Constant(''))();
+  TextColumn get subscriptionId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('Subscription')
+class Subscriptions extends Table {
+  TextColumn get id => text()();
+  TextColumn get cardId => text()();
+  TextColumn get name => text()();
+  IntColumn get amount => integer()();
+  TextColumn get category => textEnum<ExpenseCategory>()();
+  IntColumn get chargeDay => integer()();
+  DateTimeColumn get firstChargeAt => dateTime()();
+  DateTimeColumn get chargedThrough => dateTime().nullable()();
+  BoolColumn get active => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -151,6 +171,7 @@ class Reminders extends Table {
   BoolColumn get enabled => boolean().withDefault(const Constant(true))();
   DateTimeColumn get doneAt => dateTime().nullable()();
   TextColumn get documentId => text().nullable()();
+  TextColumn get cardId => text().nullable()();
   TextColumn get notes => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -203,6 +224,7 @@ class DocumentPhotos extends Table {
     Reminders,
     Documents,
     DocumentPhotos,
+    Subscriptions,
   ],
 )
 class PocketDatabase extends _$PocketDatabase {
@@ -241,7 +263,7 @@ class PocketDatabase extends _$PocketDatabase {
   ).map((row) => row.read<int>('c')).watchSingle();
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -288,6 +310,16 @@ class PocketDatabase extends _$PocketDatabase {
         await m.createTable(documents);
         await m.createTable(documentPhotos);
         await m.createIndex(documentPhotosDocument);
+      }
+      if (from < 11) {
+        if (from >= 7) {
+          await m.addColumn(paymentCards, paymentCards.paymentAlert);
+          await m.addColumn(cardExpenses, cardExpenses.subscriptionId);
+        }
+        if (from >= 9) {
+          await m.addColumn(reminders, reminders.cardId);
+        }
+        await m.createTable(subscriptions);
       }
     },
   );
