@@ -38,6 +38,7 @@ import 'package:pocket/features/reminders/reminder_style.dart';
 import 'package:pocket/features/transfer/transfer_service.dart';
 import 'package:pocket/features/trips/trip_repository.dart';
 import 'package:pocket/features/trips/trip_style.dart';
+import 'package:pocket/features/search/global_search.dart';
 import 'package:pocket/main.dart';
 
 Future<AppPreferences> _preferences(Map<String, Object> values) async {
@@ -1100,6 +1101,120 @@ void main() {
     );
     await repo.restore(rent);
     expect(await repo.loadAll(), hasLength(3));
+  });
+
+  test('Global search finds the same word across Pocket', () async {
+    final db = PocketDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(db.close);
+
+    final personal = PasswordRepository(db);
+    final work = PasswordRepository(db, vault: PasswordVault.work);
+    final netflix = PasswordEntry.create(
+      title: 'Netflix',
+      username: 'familia@correo.com',
+      password: 'Secreta1!',
+      website: 'netflix.com',
+      notes: '',
+    );
+    await personal.save(netflix);
+    final old = PasswordEntry.create(
+      title: 'Netflix viejo',
+      username: '',
+      password: 'Vieja1!',
+      website: '',
+      notes: '',
+    );
+    await personal.save(old);
+    await personal.moveToTrash(old.id);
+    await work.save(
+      PasswordEntry.create(
+        title: 'VPN de la oficina',
+        username: 'ruben',
+        password: 'Trabajo1!',
+        website: '',
+        notes: '',
+      ),
+    );
+
+    final expenses = ExpenseRepository(db);
+    final oro = await expenses.saveCard(
+      name: 'Oro',
+      bank: 'BBVA',
+      lastDigits: '1234',
+      kind: CardKind.credit,
+      color: CardColor.gold,
+    );
+    await expenses.saveSubscription(
+      cardId: oro.id,
+      name: 'Netflix',
+      amount: 29900,
+      category: ExpenseCategory.subscriptions,
+      day: 10,
+      chargedThisMonth: true,
+      now: DateTime(2026, 12, 14),
+    );
+    await ReminderRepository(db).save(
+      title: 'Cancelar la prueba de Netflix',
+      kind: ReminderKind.task,
+      startsAt: DateTime(2026, 12, 20, 9),
+      repeat: ReminderRepeat.none,
+      advanceDays: [0],
+    );
+    await ReminderRepository(db).save(
+      title: 'Cumpleaños de Ana',
+      kind: ReminderKind.birthday,
+      startsAt: DateTime(1995, 12, 20, 9),
+      repeat: ReminderRepeat.yearly,
+      advanceDays: [0],
+    );
+    final trips = TripRepository(db);
+    final cancun = await trips.saveTrip(
+      name: 'Cancún',
+      kind: TripKind.beach,
+      startDate: DateTime(2027, 3, 1),
+      endDate: DateTime(2027, 3, 5),
+    );
+    await trips.savePlan(
+      tripId: cancun.id,
+      kind: PlanKind.lodging,
+      title: 'Hotel Xcaret',
+      startsAt: DateTime(2027, 3, 1, 15),
+    );
+    await DocumentRepository(db).save(
+      kind: DocumentKind.passport,
+      title: 'Pasaporte',
+      holder: 'Rubén Elizalde',
+      number: 'G12345678',
+      photos: const [],
+    );
+
+    final data = await SearchData.load(db);
+    final hits = data.search('netflix');
+    expect(hits.passwords.map((p) => p.title), ['Netflix']);
+    expect(hits.subscriptions.single.name, 'Netflix');
+    expect(hits.expenses.single.description, 'Netflix');
+    expect(hits.reminders.single.title, 'Cancelar la prueba de Netflix');
+    expect(hits.count(SearchSection.expenses), 2);
+    expect(hits.total, 4);
+
+    expect(
+      data.search('  CUMPLEANOS ana ').reminders.single.title,
+      'Cumpleaños de Ana',
+    );
+    expect(data.search('cancun').trips.single.name, 'Cancún');
+    expect(data.search('xcaret').plans.single.tripId, cancun.id);
+    expect(data.search('ruben').documents.single.title, 'Pasaporte');
+    expect(data.search('g1234').documents, hasLength(1));
+    expect(data.search('oficina').passwords.single.vault, PasswordVault.work);
+    expect(data.search('bbva 1234').cards.single.id, oro.id);
+    expect(data.search('netflix ana').isEmpty, isTrue);
+    expect(data.search('   ').isEmpty, isTrue);
+    expect(normalizeSearch('Ñandú  ÁRBOL'), 'nandu arbol');
   });
 
   test('Subscriptions charge monthly and cards remind payments', () async {

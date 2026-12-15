@@ -11,6 +11,7 @@ import '../documents/documents_screen.dart';
 import '../expenses/expenses_screen.dart';
 import '../passwords/password_vault.dart';
 import '../reminders/reminders_screen.dart';
+import '../search/search_screen.dart';
 import '../transfer/backup_screen.dart';
 import '../passwords/passwords_screen.dart';
 import '../transfer/transfer_screen.dart';
@@ -107,8 +108,16 @@ class _HomeScreenState extends State<HomeScreen> {
       body: CustomScrollView(
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
             sliver: SliverToBoxAdapter(child: _HomeHero(message: _message)),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            sliver: SliverToBoxAdapter(
+              child: _SearchBar(
+                onTap: () => _open((_) => const SearchScreen()),
+              ),
+            ),
           ),
           SliverToBoxAdapter(
             child: StreamBuilder<int>(
@@ -367,6 +376,50 @@ class _BackupReminder extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SearchBar extends StatelessWidget {
+  const _SearchBar({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Semantics(
+      button: true,
+      label: 'Buscar en Pocket',
+      child: Material(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              child: Row(
+                spacing: 12,
+                children: [
+                  Icon(Icons.search_rounded, color: colors.textSecondary),
+                  Expanded(
+                    child: Text(
+                      'Buscar en Pocket',
+                      style: textTheme.bodyLarge?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
